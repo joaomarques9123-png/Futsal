@@ -1098,7 +1098,7 @@ select.st-in { width: auto; }
           <th style="width:30px;text-align:center" title="Change vs previous game">±</th>
           <th>Player</th>
           <th>G</th>
-          <th style="cursor:pointer" onclick="rkToggleDec()">Adj%</th>
+          <th style="cursor:pointer" onclick="rkToggleDec()" id="rk-score-th">Adj%</th>
           <th>Streak</th>
           <th>W</th>
           <th>L</th>
@@ -1379,17 +1379,25 @@ select.st-in { width: auto; }
 <div id="tab-settings" class="page">
   <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px">Settings</div>
   <div id="settings-summary" style="font-size:11px;color:var(--dim);margin-bottom:12px">—</div>
+  <div class="home-grid" style="padding:0">
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-general')"><span class="icon">⚙️</span><span class="label">General</span></div>
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-data')"><span class="icon">💾</span><span class="label">Data</span></div>
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-rules')"><span class="icon">🏆</span><span class="label">Champion rules</span></div>
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-seasons')"><span class="icon">📅</span><span class="label">Seasons</span></div>
+  </div>
+</div>
+<div id="tab-settings-general" class="page">
   <div class="card st-list">
     <div class="st-row"><span>📅 Season</span><select id="settings-year" class="st-in" onchange="setSelectedYear(this.value)"></select></div>
     <div class="st-row"><span>⚖️ ELO K-factor</span><input type="number" id="settings-kfactor" min="1" max="100" class="st-in" onchange="setKFactor(this.value)"></div>
     <div class="st-row"><span><span style="color:var(--scp-gold)">★</span> Star if ELO above</span><input type="number" id="settings-star-gold" min="0" max="3000" step="10" class="st-in" onchange="setStarElo('gold',this.value)"></div>
     <div class="st-row"><span><span style="color:#9aa3ad">★</span> Above average if ELO above</span><input type="number" id="settings-star-silver" min="0" max="3000" step="10" class="st-in" onchange="setStarElo('silver',this.value)"></div>
-    <div class="st-row"><span>👑 Eligibility rule</span><select id="settings-elig-mode" class="st-in" style="width:auto" onchange="setEligibilityMode(this.value)"><option value="games">% of all games</option><option value="top">% of top attendee</option></select></div>
-    <div class="st-row"><span id="settings-elig-lbl">👑 Eligibility %</span><input type="number" id="settings-eligibility" min="1" max="100" class="st-in" onchange="setEligibilityPct(this.value)"></div>
     <div class="st-row st-link" onclick="openStatsConfigModal()"><span>📋 Stats to collect</span><span class="st-v" id="settings-stats-sum">›</span></div>
     <div class="st-row st-link" onclick="openMotmFormulaModal()"><span>🏅 MOTM formula</span><span class="st-v">›</span></div>
   </div>
-  <div class="card st-list" style="margin-top:12px">
+</div>
+<div id="tab-settings-data" class="page">
+  <div class="card st-list">
     <div class="st-row st-link" onclick="exportJsonBackup()"><span>⬇ Export backup</span><span class="st-v">›</span></div>
     <div class="st-row st-link" onclick="exportGroupData()"><span>📤 Export group data (data_grupo.json)</span><span class="st-v">›</span></div>
     <div class="st-row st-link" onclick="exportBrotherData()"><span>📤 Export brother data (data.json)</span><span class="st-v">›</span></div>
@@ -1399,6 +1407,8 @@ select.st-in { width: auto; }
     <input type="file" id="json-import-input" accept=".json" style="display:none" onchange="importJsonBackup(this.files[0])">
   </div>
 </div>
+<div id="tab-settings-rules" class="page"><div id="rules-body"></div></div>
+<div id="tab-settings-seasons" class="page"><div id="seasons-body"></div></div>
 
 <!-- Generic modal used for Save Game / Add-Edit Player / Edit Stats -->
 <!-- Global game-detail modal — lives outside every .page so it can be opened from Home widgets too -->
@@ -1705,6 +1715,7 @@ let SELECTED_YEAR = new Date().getFullYear(); // which year's games GAMES curren
 function applyYearFilter() {
   GAMES.length = 0;
   GAMES_ALL_YEARS.filter(g => g.year === SELECTED_YEAR).forEach(g => GAMES.push(g));
+  useSeasonRule(SELECTED_YEAR);
 }
 
 // One-time upgrade path for data saved before multi-year support existed:
@@ -1766,6 +1777,10 @@ const STORAGE_KEY = 'futebol2026_v2_full';
 let K_FACTOR = 20;
 let ELIGIBILITY_MODE = 'games'; // 'games' = % of all games · 'top' = % of the games of the player with most games
 let ELIGIBILITY_TOP_PCT = 50;
+// Champion rules — each season keeps its own copy, so changing next year never touches past champions
+let RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ absence:0.35, excludeOutro:true } };
+let SEASON_RULES = {};   // { '2026': { rule:'adj'|'falta', eligMode, eligPct, eligTopPct, absence, excludeOutro } }
+let CUR_RULE = { rule:'adj', excludeOutro:false };
 let STAR_GOLD_ELO = 540;    // ★ gold = star player (ELO above)
 let STAR_SILVER_ELO = 400;  // ★ silver = above average (ELO above, up to gold)
 let ELIGIBILITY_PCT = 30; // % of total games a player needs to count as "eligible" (can win the tournament)
@@ -1814,7 +1829,35 @@ function motmFormulaText() {
 }
 
 // Minimum games to be eligible (champion, rankings, 👑 filters) for a given set of games
+function ruleCfgFromDefaults(rule) {
+  const r = rule || RULE_DEFAULTS.rule;
+  return Object.assign({ rule:r }, JSON.parse(JSON.stringify(RULE_DEFAULTS[r] || {})));
+}
+function seasonCfg(y) {
+  y = String(y);
+  if (!SEASON_RULES[y]) SEASON_RULES[y] = ruleCfgFromDefaults();
+  return SEASON_RULES[y];
+}
+function useSeasonRule(y) {
+  const c = seasonCfg(y);
+  CUR_RULE = c;
+  if (c.rule === 'adj') { ELIGIBILITY_MODE = c.eligMode || 'games'; ELIGIBILITY_PCT = c.eligPct || 35; ELIGIBILITY_TOP_PCT = c.eligTopPct || 50; }
+}
+function withSeasonRule(y, fn) {
+  const save = [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT];
+  useSeasonRule(y);
+  try { return fn(); } finally { [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT] = save; }
+}
+const hasOutro = g => [...(g.teamA||[]), ...(g.teamB||[])].some(p => p && p.startsWith('Outro'));
+function countedGames(games) { return CUR_RULE.excludeOutro ? games.filter(g => !hasOutro(g)) : games; }
+// Score used to rank: Adj% (rule 'adj') or "absence counts" % (rule 'falta')
+function ruleScore(w, n, N) {
+  if (CUR_RULE.rule === 'falta') { const a = typeof CUR_RULE.absence === 'number' ? CUR_RULE.absence : 0.35; return N ? (w + a * Math.max(0, N - n)) / N * 100 : 0; }
+  return (w + 10) / (n + 20) * 100;
+}
 function minGamesFor(games) {
+  if (CUR_RULE.rule === 'falta') return 0;
+  games = countedGames(games);
   if (ELIGIBILITY_MODE === 'top') {
     const c = {};
     games.forEach(g => [...(g.teamA||[]), ...(g.teamB||[])].forEach(p => { if (p && !p.startsWith('Outro')) c[p] = (c[p]||0) + 1; }));
@@ -1824,6 +1867,8 @@ function minGamesFor(games) {
   return Math.ceil(games.length * ELIGIBILITY_PCT / 100);
 }
 function minEligibleGames() {
+  if (CUR_RULE.rule === 'falta') return 0;
+  if (CUR_RULE.excludeOutro) return minGamesFor(GAMES);
   return ELIGIBILITY_MODE === 'top' ? minGamesFor(GAMES) : Math.ceil(TOTAL_GAMES_COUNT * ELIGIBILITY_PCT / 100);
 }
 
@@ -1833,7 +1878,7 @@ function saveState() {
     const state = {
       version: 3,
       ALL_PLAYERS, GAMES_ALL_YEARS, GOAL_STATS, PAY_DATA, GAMES_2025,
-      TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS,
+      TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, RULE_DEFAULTS, SEASON_RULES, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS,
       savedAt: Date.now()
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1852,7 +1897,9 @@ function loadState() {
     GAMES_2025.length = 0; (state.GAMES_2025||[]).forEach(g => GAMES_2025.push(g));
     TOLERANCE = (typeof state.TOLERANCE === 'number') ? state.TOLERANCE : null;
     K_FACTOR = state.K_FACTOR || 20;
-    ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
+    ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) RULE_DEFAULTS = state.RULE_DEFAULTS; else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
+      SEASON_RULES = (state.SEASON_RULES && typeof state.SEASON_RULES === 'object') ? state.SEASON_RULES : {};
+      if (!state.SEASON_RULES) [...new Set((state.GAMES_ALL_YEARS||[]).map(g => g.year))].forEach(y => { SEASON_RULES[String(y)] = { rule:'adj', eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false }; }); STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
     STAT_DEFS = Array.isArray(state.STAT_DEFS) ? state.STAT_DEFS : defaultStatDefs();
     MOTM_FORMULA = state.MOTM_FORMULA || defaultMotmFormula();
     BEST_GOALS = (state.BEST_GOALS && typeof state.BEST_GOALS==='object') ? state.BEST_GOALS : {};
@@ -2133,6 +2180,10 @@ const PAGE_TITLES = {
   compare:          'Year Comparison',
   combinations:     'Team Combinations',
   settings:         'Settings',
+  'settings-general': 'General',
+  'settings-data':    'Data',
+  'settings-rules':   'Champion Rules',
+  'settings-seasons': 'Seasons',
   'more-stats':     'More Stats',
   'duos-menu':      'Duos',
   'duo-insights':   'Duo Insights',
@@ -2166,7 +2217,9 @@ function showPage(id) {
       if (t) t.textContent = PAGE_TITLES[id] || '';
     }
   }
-  if (id === 'settings') renderSettingsTab();
+  if (id === 'settings' || id === 'settings-general' || id === 'settings-data') renderSettingsTab();
+  if (id === 'settings-rules') renderRulesPage();
+  if (id === 'settings-seasons') renderSeasonsPage();
   if (id === 'home') renderHomeWidgets();
   if (id === 'log-stats-pick') renderLogStatsPick();
   if (id === 'stats') { gamesFilter = 1; renderStats(); }
@@ -3069,7 +3122,7 @@ function openChampionsHistory() {
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
         <span style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900">${y}${inProg}</span>
-        <span style="font-size:11px;color:var(--dim)">${s.total} games · ${s.eligible.length} eligible (min ${s.minG})</span>
+        <span style="font-size:11px;color:var(--dim)">${s.total} games · ${s.rule === 'falta' ? 'absence rule' : s.eligible.length + ' eligible (min ' + s.minG + ')'}</span>
       </div>
       ${champs.length ? champs.map(p => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
           <span style="font-size:20px">🏆</span>
@@ -3087,14 +3140,16 @@ function openChampionsHistory() {
       <button onclick="closeAppModal()" style="background:rgba(0,0,0,0.15);border:none;border-radius:50%;width:28px;height:28px;font-size:18px;cursor:pointer;color:#3a2f0c;line-height:1">×</button>
     </div>
     <div style="padding:2px 18px 12px">${blocks || '<div style="padding:16px 0;color:var(--dim)">No seasons yet.</div>'}</div>
-    <div style="padding:0 18px 16px;font-size:10px;color:var(--dim)">Best Adj% among 👑 eligible players</div>`);
+    <div style="padding:0 18px 16px;font-size:10px;color:var(--dim)">Each season uses its own champion rule (Settings → 📅 Seasons)</div>`);
 }
 
-function renderStats() {
+function renderStats() { return withSeasonRule(rankingYearShown(), _renderStats); }
+function _renderStats() {
   const tbody = document.getElementById('stats-tbody');
   const elBtn = document.getElementById('ranking-eligible-btn');
   if (elBtn) { elBtn.textContent = '👑'; elBtn.classList.toggle('active', gamesFilter > 0); }
-  const minPct = gamesFilter > 0;   // true = eligible players only
+  const minPct = gamesFilter > 0 && CUR_RULE.rule !== 'falta';   // true = eligible players only
+  const th = document.getElementById('rk-score-th'); if (th) th.textContent = CUR_RULE.rule === 'falta' ? 'Score%' : 'Adj%';
 
   // Year shown here is independent of the global Season setting (defaults to it)
   const ry = rankingYearShown();
@@ -3199,7 +3254,8 @@ function renderStats() {
 }
 
 // Ranking table for a set of games (chronological) — Adj%, streaks, shared positions on ties
-function rankingTableFor(games, minPct) {
+function rankingTableFor(games, minPct, forceScore) {
+  games = countedGames(games);
   const total = games.length;
   const pm = {};
   games.forEach(g => {
@@ -3212,11 +3268,11 @@ function rankingTableFor(games, minPct) {
   const list = Object.values(pm).map(p => {
     const r = p._res; let c = 0;
     for (let k = r.length-1; k >= 0 && r[k] === r[r.length-1]; k--) c++;
-    const adj = Math.min(100, Math.max(0, Math.round((p.w+10)/(p.games+20)*100) + (playerAdj[p.name]||0)));
-    const adjExact = Math.min(100, Math.max(0, (p.w+10)/(p.games+20)*100 + (playerAdj[p.name]||0)));
+    const adjExact = Math.min(100, Math.max(0, ruleScore(p.w, p.games, total) + (playerAdj[p.name]||0)));
+    const adj = Math.round(adjExact);
     return { name:p.name, games:p.games, w:p.w, l:p.l, adj, adjExact, streak: r.length ? r[r.length-1]+c : '' };
   }).filter(p => !minPct || p.games >= (minPct === true ? minGamesFor(games) : total * minPct));
-  const byWr = statsSortKey === 'wr';
+  const byWr = !forceScore && statsSortKey === 'wr';
   list.sort((a,b) => (byWr ? (b.w/b.games - a.w/a.games) : (adjX(b) - adjX(a))) || rankTieCmp(a,b));
   const ranks = competitionRanks(list, (a,b) => (byWr ? (a.w/a.games === b.w/b.games) : (adjX(a) === adjX(b))) && rankTieCmp(a,b) === 0);
   list.forEach((p,i) => p.rank = ranks[i]);
@@ -6963,14 +7019,14 @@ function renderHomeWidgets() {
   const eligibleMin = minEligibleGames();
   const getHomeAdj = p => Math.min(100, Math.max(0, Math.round((p.w + 10) / (p.games + 20) * 100) + (playerAdj[p.name] || 0)));
   const getHomeAdjX = p => Math.min(100, Math.max(0, (p.w + 10) / (p.games + 20) * 100 + (playerAdj[p.name] || 0)));
-  const ranked = [...PLAYER_STATS].filter(p=>p.games>0 && p.games>=eligibleMin).sort((a,b)=>(getHomeAdjX(b)-getHomeAdjX(a)) || rankTieCmp(a,b));
+  const ranked = rankingTableFor(GAMES, true, true);
   if (!ranked.length) {
     topRankEl.innerHTML = homeWidgetShell('Ranking', '🏆', '<div style="font-size:12px;color:var(--dim);font-style:italic">No eligible players</div>');
   } else {
     topRankEl.innerHTML = homeWidgetShell('Ranking', '🏆', ranked.slice(0,2).map((p,i) => `
       <div style="display:flex;justify-content:space-between;font-size:12px;${i>0?'margin-top:2px':''}">
         <span>${i===0?'🥇':'🥈'} ${p.name}</span>
-        <span style="font-weight:700">${getHomeAdj(p)}%</span>
+        <span style="font-weight:700">${p.adj}%</span>
       </div>
     `).join(''));
   }
@@ -7062,6 +7118,68 @@ function renderSettingsTab() {
   }
   const ss = document.getElementById('settings-stats-sum');
   if (ss) ss.textContent = enabledStats().length + ' ›';
+}
+
+// ── Settings → Champion rules (defaults for new seasons) & Seasons (rule of each year) ──
+const RULE_INFO = {
+  adj:   { icon:'📊', name:'Adj% (current)', text:'Adj% = (wins + 10) ÷ (games + 20). Only players with the minimum games count for champion.' },
+  falta: { icon:'🚫', name:'Absence counts', text:'% over ALL games of the season: win = 1, loss = 0, absence = the value below. No minimum — missing games costs.' }
+};
+function ruleParamsHtml(c, scope) {   // scope: 'def:adj' / 'def:falta' / 'y:2026'
+  const on = (f, v) => `onchange="setRuleParam('${scope}','${f}',${v})"`;
+  let h = '';
+  if (c.rule === 'adj') {
+    h += `<div class="st-row"><span>👑 Minimum games</span><select class="st-in" style="width:auto" ${on('eligMode','this.value')}><option value="games"${c.eligMode!=='top'?' selected':''}>% of all games</option><option value="top"${c.eligMode==='top'?' selected':''}>% of top attendee</option></select></div>`;
+    h += `<div class="st-row"><span>👑 Minimum %</span><input type="number" min="1" max="100" class="st-in" value="${c.eligMode==='top' ? (c.eligTopPct||50) : (c.eligPct||35)}" ${on(c.eligMode==='top'?'eligTopPct':'eligPct','+this.value')}></div>`;
+  } else {
+    h += `<div class="st-row"><span>🚫 Absence worth</span><input type="number" min="0" max="1" step="0.05" class="st-in" value="${typeof c.absence==='number'?c.absence:0.35}" ${on('absence','+this.value')}></div>`;
+  }
+  h += `<div class="st-row"><span>👤 Games with "Outro" don't count</span><input type="checkbox" ${c.excludeOutro?'checked':''} ${on('excludeOutro','this.checked')} style="width:20px;height:20px"></div>`;
+  return h;
+}
+function setRuleParam(scope, f, v) {
+  let c, y = null;
+  if (scope.startsWith('def:')) c = RULE_DEFAULTS[scope.slice(4)];
+  else { y = scope.slice(2); c = seasonCfg(y); }
+  if (f === 'rule') {
+    if (y && !confirm('Change the champion rule of ' + y + '? The ranking and champion of ' + y + ' will be recalculated.')) { renderSeasonsPage(); return; }
+    SEASON_RULES[y] = Object.assign(ruleCfgFromDefaults(v), { });
+  } else if (f === 'defaultRule') { RULE_DEFAULTS.rule = v; }
+  else { if (typeof v === 'number' && isNaN(v)) return; c[f] = v; }
+  saveState();
+  useSeasonRule(SELECTED_YEAR);
+  refreshAll();
+  if (y) renderSeasonsPage(); else renderRulesPage();
+}
+function renderRulesPage() {
+  const el = document.getElementById('rules-body'); if (!el) return;
+  el.innerHTML = `<div class="di-sub" style="margin:0 2px 10px">How each rule is calculated. These are the defaults for <b>new seasons</b> — each season keeps its own copy (📅 Seasons), so past champions never change.</div>
+    <div class="card st-list" style="margin-bottom:12px"><div class="st-row"><span>⭐ Rule for new seasons</span><select class="st-in" style="width:auto" onchange="setRuleParam('def:x','defaultRule',this.value)">${Object.keys(RULE_INFO).map(r => `<option value="${r}"${RULE_DEFAULTS.rule===r?' selected':''}>${RULE_INFO[r].name}</option>`).join('')}</select></div></div>`
+    + Object.keys(RULE_INFO).map(r => `<div class="card st-list" style="margin-bottom:12px">
+        <div style="padding:10px 14px 4px;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800">${RULE_INFO[r].icon} ${RULE_INFO[r].name}</div>
+        <div class="di-sub" style="padding:0 14px 6px">${RULE_INFO[r].text}</div>
+        ${ruleParamsHtml(Object.assign({ rule:r }, RULE_DEFAULTS[r]), 'def:' + r)}</div>`).join('');
+}
+function renderSeasonsPage() {
+  const el = document.getElementById('seasons-body'); if (!el) return;
+  let years = [...new Set(GAMES_ALL_YEARS.map(g => g.year))];
+  if (!years.includes(SELECTED_YEAR)) years.push(SELECTED_YEAR);
+  years.sort((a,b) => b - a);
+  const nowY = Math.max(...years);
+  el.innerHTML = `<div class="di-sub" style="margin:0 2px 10px">Each season has its own champion rule. Changing one season never affects the others.</div>`
+    + years.map(y => {
+      const c = seasonCfg(y), st = seasonRankingFor(y);
+      const champ = st.eligible.filter(p => p.rank === 1);
+      const done = y < nowY;
+      return `<div class="card st-list" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px 6px">
+          <span style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900">${y}${y===SELECTED_YEAR?' <span style="font-size:11px;color:var(--scp-green)">· selected</span>':''}</span>
+          <span style="font-size:12px;font-weight:700">${champ.length ? (done ? '🏆 ' : '1º ') + champ.map(p => p.name).join(' & ') + ` <span style="color:var(--dim);font-weight:500">${champ[0].adj}%</span>` : '<span style="color:var(--dim)">—</span>'}${done ? '' : ' <span style="font-size:10px;color:var(--amber)">in progress</span>'}</span>
+        </div>
+        <div class="st-row"><span>🏆 Champion rule</span><select class="st-in" style="width:auto" onchange="setRuleParam('y:${y}','rule',this.value)">${Object.keys(RULE_INFO).map(r => `<option value="${r}"${c.rule===r?' selected':''}>${RULE_INFO[r].name}</option>`).join('')}</select></div>
+        ${ruleParamsHtml(c, 'y:' + y)}
+        <div class="di-sub" style="padding:4px 14px 10px">${st.total} games counted</div></div>`;
+    }).join('');
 }
 
 // ── Settings → Stats to collect ──
@@ -7204,7 +7322,7 @@ function setEligibilityPct(val) {
 function exportJsonBackup() {
   const state = {
     version: 3, ALL_PLAYERS, GAMES_ALL_YEARS, GOAL_STATS, PAY_DATA, GAMES_2025,
-    TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS, exportedAt: new Date().toISOString()
+    TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, RULE_DEFAULTS, SEASON_RULES, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS, exportedAt: new Date().toISOString()
   };
   const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -7233,7 +7351,7 @@ function exportGroupData() {
   const data = {
     group: true, version: 1, exportedAt: new Date().toISOString(),
     ALL_PLAYERS: players, GAMES_ALL_YEARS: games, GOAL_STATS, GAMES_2025: strip(GAMES_2025),
-    TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS
+    TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, RULE_DEFAULTS, SEASON_RULES, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS
   };
   const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -7245,7 +7363,7 @@ function exportBrotherData() {
   const data = {
     brother: true, version: 1, exportedAt: new Date().toISOString(),
     ALL_PLAYERS, GAMES_ALL_YEARS, GOAL_STATS, GAMES_2025,
-    TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS
+    TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, RULE_DEFAULTS, SEASON_RULES, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS
   };
   const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -7267,7 +7385,9 @@ function importJsonBackup(file) {
       GAMES_2025.length = 0; (state.GAMES_2025||[]).forEach(g => GAMES_2025.push(g));
       TOLERANCE = (typeof state.TOLERANCE === 'number') ? state.TOLERANCE : null;
       K_FACTOR = state.K_FACTOR || 20;
-      ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
+      ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) RULE_DEFAULTS = state.RULE_DEFAULTS; else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
+      SEASON_RULES = (state.SEASON_RULES && typeof state.SEASON_RULES === 'object') ? state.SEASON_RULES : {};
+      if (!state.SEASON_RULES) [...new Set((state.GAMES_ALL_YEARS||[]).map(g => g.year))].forEach(y => { SEASON_RULES[String(y)] = { rule:'adj', eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false }; }); STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
       STAT_DEFS = Array.isArray(state.STAT_DEFS) ? state.STAT_DEFS : defaultStatDefs();
       MOTM_FORMULA = state.MOTM_FORMULA || defaultMotmFormula();
       BEST_GOALS = (state.BEST_GOALS && typeof state.BEST_GOALS==='object') ? state.BEST_GOALS : {};
@@ -7312,7 +7432,7 @@ function resetAppData() {
   PLAYER_STATS.length = 0;
   TOLERANCE = null;
   K_FACTOR = 20;
-  ELIGIBILITY_PCT = 30; ELIGIBILITY_MODE = 'games'; ELIGIBILITY_TOP_PCT = 50; STAR_GOLD_ELO = 540; STAR_SILVER_ELO = 400;
+  ELIGIBILITY_PCT = 30; ELIGIBILITY_MODE = 'games'; ELIGIBILITY_TOP_PCT = 50; STAR_GOLD_ELO = 540; STAR_SILVER_ELO = 400; SEASON_RULES = {}; RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ absence:0.35, excludeOutro:true } };
   STAT_DEFS = defaultStatDefs();
   MOTM_FORMULA = defaultMotmFormula();
   BEST_GOALS = {};
@@ -7752,22 +7872,16 @@ function renderPlayerStats() {
 // ── Player Stats → previous seasons: final ranking position among eligible players ──
 // Same rules as Player Ranking: Adj% = (W+10)/(G+20), eligible = played ≥ ELIGIBILITY_PCT% of that year's games.
 function seasonRankingFor(year) {
-  const games = GAMES_ALL_YEARS.filter(g => g.year === year);
-  const total = games.length;
-  const minG = minGamesFor(games);
-  const pm = {};
-  games.forEach(g => {
-    [['A',g.teamA],['B',g.teamB]].forEach(([t, team]) => team.forEach(p => {
-      if (!p || p.startsWith('Outro')) return;
-      if (!pm[p]) pm[p] = { name:p, games:0, w:0 };
-      pm[p].games++; if (g.winner === t) pm[p].w++;
-    }));
+  return withSeasonRule(year, () => {
+    const games = GAMES_ALL_YEARS.filter(g => g.year === year);
+    const counted = countedGames(games);
+    const minG = minGamesFor(games);
+    const all = rankingTableFor(games, 0, true);
+    const eligible = all.filter(p => p.games >= minG);
+    const ranks = competitionRanks(eligible, (a,b) => adjX(a) === adjX(b) && rankTieCmp(a,b) === 0);
+    eligible.forEach((p,i) => p.rank = ranks[i]);
+    return { total: counted.length, minG, all, eligible, rule: seasonCfg(year).rule };
   });
-  const all = Object.values(pm).map(p => ({ ...p, l: p.games - p.w, adj: Math.round((p.w+10)/(p.games+20)*100), adjExact: (p.w+10)/(p.games+20)*100 }));
-  const eligible = all.filter(p => p.games >= minG).sort((a,b) => (adjX(b) - adjX(a)) || rankTieCmp(a,b));
-  const ranks = competitionRanks(eligible, (a,b) => adjX(a) === adjX(b) && rankTieCmp(a,b) === 0);
-  eligible.forEach((p,i) => p.rank = ranks[i]);
-  return { total, minG, all, eligible };
 }
 function buildPastSeasonsHtml(name) {
   const years = [...new Set(GAMES_ALL_YEARS.map(g => g.year))].filter(y => y < SELECTED_YEAR).sort((a,b) => b-a);
