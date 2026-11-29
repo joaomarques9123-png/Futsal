@@ -1778,7 +1778,7 @@ let K_FACTOR = 20;
 let ELIGIBILITY_MODE = 'games'; // 'games' = % of all games · 'top' = % of the games of the player with most games
 let ELIGIBILITY_TOP_PCT = 50;
 // Champion rules — each season keeps its own copy, so changing next year never touches past champions
-let RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ absence:0.35, excludeOutro:true } };
+let RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ eligMode:'games', eligPct:35, eligTopPct:50, absence:0.35, excludeOutro:true }, pen:{ eligMode:'games', eligPct:35, eligTopPct:50, penalty:0.2, excludeOutro:false } };
 let SEASON_RULES = {};   // { '2026': { rule:'adj'|'falta', eligMode, eligPct, eligTopPct, absence, excludeOutro } }
 let CUR_RULE = { rule:'adj', excludeOutro:false };
 let STAR_GOLD_ELO = 540;    // ★ gold = star player (ELO above)
@@ -1841,7 +1841,7 @@ function seasonCfg(y) {
 function useSeasonRule(y) {
   const c = seasonCfg(y);
   CUR_RULE = c;
-  if (c.rule === 'adj') { ELIGIBILITY_MODE = c.eligMode || 'games'; ELIGIBILITY_PCT = c.eligPct || 35; ELIGIBILITY_TOP_PCT = c.eligTopPct || 50; }
+  { ELIGIBILITY_MODE = c.eligMode || 'games'; ELIGIBILITY_PCT = c.eligPct || 35; ELIGIBILITY_TOP_PCT = c.eligTopPct || 50; }
 }
 function withSeasonRule(y, fn) {
   const save = [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT];
@@ -1853,10 +1853,10 @@ function countedGames(games) { return CUR_RULE.excludeOutro ? games.filter(g => 
 // Score used to rank: Adj% (rule 'adj') or "absence counts" % (rule 'falta')
 function ruleScore(w, n, N) {
   if (CUR_RULE.rule === 'falta') { const a = typeof CUR_RULE.absence === 'number' ? CUR_RULE.absence : 0.35; return N ? (w + a * Math.max(0, N - n)) / N * 100 : 0; }
+  if (CUR_RULE.rule === 'pen') { const x = typeof CUR_RULE.penalty === 'number' ? CUR_RULE.penalty : 0.2; return (w + 10) / (n + 20) * 100 - x * Math.max(0, N - n); }
   return (w + 10) / (n + 20) * 100;
 }
 function minGamesFor(games) {
-  if (CUR_RULE.rule === 'falta') return 0;
   games = countedGames(games);
   if (ELIGIBILITY_MODE === 'top') {
     const c = {};
@@ -1867,7 +1867,6 @@ function minGamesFor(games) {
   return Math.ceil(games.length * ELIGIBILITY_PCT / 100);
 }
 function minEligibleGames() {
-  if (CUR_RULE.rule === 'falta') return 0;
   if (CUR_RULE.excludeOutro) return minGamesFor(GAMES);
   return ELIGIBILITY_MODE === 'top' ? minGamesFor(GAMES) : Math.ceil(TOTAL_GAMES_COUNT * ELIGIBILITY_PCT / 100);
 }
@@ -1897,7 +1896,7 @@ function loadState() {
     GAMES_2025.length = 0; (state.GAMES_2025||[]).forEach(g => GAMES_2025.push(g));
     TOLERANCE = (typeof state.TOLERANCE === 'number') ? state.TOLERANCE : null;
     K_FACTOR = state.K_FACTOR || 20;
-    ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) RULE_DEFAULTS = state.RULE_DEFAULTS; else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
+    ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) Object.keys(state.RULE_DEFAULTS).forEach(k => { RULE_DEFAULTS[k] = (typeof state.RULE_DEFAULTS[k] === 'object') ? Object.assign({}, RULE_DEFAULTS[k], state.RULE_DEFAULTS[k]) : state.RULE_DEFAULTS[k]; }); else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
       SEASON_RULES = (state.SEASON_RULES && typeof state.SEASON_RULES === 'object') ? state.SEASON_RULES : {};
       if (!state.SEASON_RULES) [...new Set((state.GAMES_ALL_YEARS||[]).map(g => g.year))].forEach(y => { SEASON_RULES[String(y)] = { rule:'adj', eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false }; }); STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
     STAT_DEFS = Array.isArray(state.STAT_DEFS) ? state.STAT_DEFS : defaultStatDefs();
@@ -3122,16 +3121,16 @@ function openChampionsHistory() {
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
         <span style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900">${y}${inProg}</span>
-        <span style="font-size:11px;color:var(--dim)">${s.total} games · ${s.rule === 'falta' ? 'absence rule' : s.eligible.length + ' eligible (min ' + s.minG + ')'}</span>
+        <span style="font-size:11px;color:var(--dim)">${s.total} games · ${s.eligible.length} eligible (min ${s.minG})</span>
       </div>
       ${champs.length ? champs.map(p => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
           <span style="font-size:20px">🏆</span>
           <span style="flex:1;font-size:15px;font-weight:800;color:var(--scp-green);cursor:pointer" onclick="closeAppModal();openPlayerStatsFor('${p.name.replace(/'/g,"\\'")}')">${p.name}</span>
           <span style="font-size:12px;color:var(--muted)">${p.w}W ${p.l}L</span>
-          <span style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800">${p.adj}%</span>
+          <span style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800">${scoreTxt(p)}</span>
         </div>`).join('') : '<div style="font-size:12px;color:var(--dim);font-style:italic">No eligible players</div>'}
       ${others.map(p => `<div style="display:flex;align-items:center;gap:8px;padding:2px 0 2px 4px;font-size:12px;color:var(--muted)">
-          <span style="width:20px">${rankMedal(p.rank)}</span><span style="flex:1">${p.name}</span><span>${p.adj}%</span>
+          <span style="width:20px">${rankMedal(p.rank)}</span><span style="flex:1">${p.name}</span><span>${scoreTxt(p)}</span>
         </div>`).join('')}
     </div>`;
   }).join('');
@@ -3148,8 +3147,8 @@ function _renderStats() {
   const tbody = document.getElementById('stats-tbody');
   const elBtn = document.getElementById('ranking-eligible-btn');
   if (elBtn) { elBtn.textContent = '👑'; elBtn.classList.toggle('active', gamesFilter > 0); }
-  const minPct = gamesFilter > 0 && CUR_RULE.rule !== 'falta';   // true = eligible players only
-  const th = document.getElementById('rk-score-th'); if (th) th.textContent = CUR_RULE.rule === 'falta' ? 'Score%' : 'Adj%';
+  const minPct = gamesFilter > 0;   // true = eligible players only
+  const th = document.getElementById('rk-score-th'); if (th) th.textContent = CUR_RULE.rule === 'falta' ? 'Pts' : CUR_RULE.rule === 'pen' ? 'Score%' : 'Adj%';
 
   // Year shown here is independent of the global Season setting (defaults to it)
   const ry = rankingYearShown();
@@ -3233,7 +3232,7 @@ function _renderStats() {
       <td style="text-align:center;width:30px">${delta}</td>
       <td class="player-name-cell" style="color:var(--scp-green)">${p.name}</td>
       <td style="text-align:center;font-size:12px">${p.games}</td>
-      <td style="font-weight:700;color:${adjColor};text-align:center;cursor:pointer" onclick="event.stopPropagation();rkToggleDec()">${rkPct(p)}%</td>
+      <td style="font-weight:700;color:${adjColor};text-align:center;cursor:pointer" onclick="event.stopPropagation();rkToggleDec()">${rkPct(p)}${p.isPts?'':'%'}</td>
       <td>${p.streak ? `<span class="tag ${sc}">${p.streak}</span>` : '—'}</td>
       <td style="color:var(--scp-green);font-weight:600;text-align:center">${p.w}</td>
       <td style="color:var(--red);font-weight:600;text-align:center">${p.l}</td>
@@ -3245,7 +3244,7 @@ function _renderStats() {
       <td style="text-align:center;width:30px;color:var(--red);font-size:11px">↓</td>
       <td class="player-name-cell">${p.name}<div style="font-size:9.5px;color:var(--dim);font-weight:500;line-height:1.2">Not enough games (${p.games}/${minNow})</div></td>
       <td style="text-align:center;font-size:12px">${p.games}</td>
-      <td style="font-weight:700;text-align:center;cursor:pointer" onclick="event.stopPropagation();rkToggleDec()">${rkPct(p)}%</td>
+      <td style="font-weight:700;text-align:center;cursor:pointer" onclick="event.stopPropagation();rkToggleDec()">${rkPct(p)}${p.isPts?'':'%'}</td>
       <td>—</td>
       <td style="text-align:center">${p.w}</td>
       <td style="text-align:center">${p.l}</td>
@@ -3270,7 +3269,9 @@ function rankingTableFor(games, minPct, forceScore) {
     for (let k = r.length-1; k >= 0 && r[k] === r[r.length-1]; k--) c++;
     const adjExact = Math.min(100, Math.max(0, ruleScore(p.w, p.games, total) + (playerAdj[p.name]||0)));
     const adj = Math.round(adjExact);
-    return { name:p.name, games:p.games, w:p.w, l:p.l, adj, adjExact, streak: r.length ? r[r.length-1]+c : '' };
+    const isPts = CUR_RULE.rule === 'falta';
+    const pts = isPts ? p.w + (typeof CUR_RULE.absence === 'number' ? CUR_RULE.absence : 0.35) * Math.max(0, total - p.games) : 0;
+    return { isPts, pts, name:p.name, games:p.games, w:p.w, l:p.l, adj, adjExact, streak: r.length ? r[r.length-1]+c : '' };
   }).filter(p => !minPct || p.games >= (minPct === true ? minGamesFor(games) : total * minPct));
   const byWr = !forceScore && statsSortKey === 'wr';
   list.sort((a,b) => (byWr ? (b.w/b.games - a.w/a.games) : (adjX(b) - adjX(a))) || rankTieCmp(a,b));
@@ -3287,7 +3288,8 @@ function setRankingGame(val) {
 }
 // Tap a % in the ranking to show / hide one decimal place
 let RK_DEC = false;
-function rkPct(p) { return RK_DEC && typeof p.adjExact === 'number' ? p.adjExact.toFixed(1) : p.adj; }
+function scoreTxt(p) { return p.isPts ? p.pts.toFixed(1) + ' pts' : p.adj + '%'; }
+function rkPct(p) { if (p.isPts) return p.pts.toFixed(RK_DEC ? 2 : 1); return RK_DEC && typeof p.adjExact === 'number' ? p.adjExact.toFixed(1) : p.adj; }
 function rkToggleDec() { RK_DEC = !RK_DEC; renderStats(); }
 function stepRankingGame(dir) {
   const n = GAMES_ALL_YEARS.filter(g => g.year === rankingYearShown()).length;
@@ -7026,7 +7028,7 @@ function renderHomeWidgets() {
     topRankEl.innerHTML = homeWidgetShell('Ranking', '🏆', ranked.slice(0,2).map((p,i) => `
       <div style="display:flex;justify-content:space-between;font-size:12px;${i>0?'margin-top:2px':''}">
         <span>${i===0?'🥇':'🥈'} ${p.name}</span>
-        <span style="font-weight:700">${p.adj}%</span>
+        <span style="font-weight:700">${scoreTxt(p)}</span>
       </div>
     `).join(''));
   }
@@ -7123,15 +7125,20 @@ function renderSettingsTab() {
 // ── Settings → Champion rules (defaults for new seasons) & Seasons (rule of each year) ──
 const RULE_INFO = {
   adj:   { icon:'📊', name:'Adj% (current)', text:'Adj% = (wins + 10) ÷ (games + 20). Only players with the minimum games count for champion.' },
-  falta: { icon:'🚫', name:'Absence counts', text:'% over ALL games of the season: win = 1, loss = 0, absence = the value below. No minimum — missing games costs.' }
+  pen:   { icon:'➖', name:'Adj% − absence penalty', text:'Adj% minus a fixed value for each game missed (e.g. 0.2 per absence). The value is set in each season.' },
+  falta: { icon:'🚫', name:'Points (absence counts)', text:'Points: win = 1, loss = 0, absence = a value set in each season (e.g. 0.35). Minimum games still applies to appear in the table.' }
 };
 function ruleParamsHtml(c, scope) {   // scope: 'def:adj' / 'def:falta' / 'y:2026'
   const on = (f, v) => `onchange="setRuleParam('${scope}','${f}',${v})"`;
   let h = '';
-  if (c.rule === 'adj') {
+  {
     h += `<div class="st-row"><span>👑 Minimum games</span><select class="st-in" style="width:auto" ${on('eligMode','this.value')}><option value="games"${c.eligMode!=='top'?' selected':''}>% of all games</option><option value="top"${c.eligMode==='top'?' selected':''}>% of top attendee</option></select></div>`;
     h += `<div class="st-row"><span>👑 Minimum %</span><input type="number" min="1" max="100" class="st-in" value="${c.eligMode==='top' ? (c.eligTopPct||50) : (c.eligPct||35)}" ${on(c.eligMode==='top'?'eligTopPct':'eligPct','+this.value')}></div>`;
-  } else {
+  }
+  if (c.rule === 'pen') {
+    h += `<div class="st-row"><span>➖ Penalty per absence</span><input type="number" min="0" max="5" step="0.05" class="st-in" value="${typeof c.penalty==='number'?c.penalty:0.2}" ${on('penalty','+this.value')}></div>`;
+  }
+  if (c.rule === 'falta') {
     h += `<div class="st-row"><span>🚫 Absence worth</span><input type="number" min="0" max="1" step="0.05" class="st-in" value="${typeof c.absence==='number'?c.absence:0.35}" ${on('absence','+this.value')}></div>`;
   }
   h += `<div class="st-row"><span>👤 Games with "Outro" don't count</span><input type="checkbox" ${c.excludeOutro?'checked':''} ${on('excludeOutro','this.checked')} style="width:20px;height:20px"></div>`;
@@ -7143,7 +7150,10 @@ function setRuleParam(scope, f, v) {
   else { y = scope.slice(2); c = seasonCfg(y); }
   if (f === 'rule') {
     if (y && !confirm('Change the champion rule of ' + y + '? The ranking and champion of ' + y + ' will be recalculated.')) { renderSeasonsPage(); return; }
-    SEASON_RULES[y] = Object.assign(ruleCfgFromDefaults(v), { });
+    const nc = ruleCfgFromDefaults(v);
+    if (v === 'pen') { const a = prompt('Penalty per absence for ' + y + ' (e.g. 0.2):', nc.penalty); if (a === null) { renderSeasonsPage(); return; } const x = parseFloat(String(a).replace(',', '.')); if (!isNaN(x) && x >= 0) nc.penalty = x; }
+    if (v === 'falta') { const a = prompt('Absence worth for ' + y + ' (e.g. 0.35):', nc.absence); if (a === null) { renderSeasonsPage(); return; } const x = parseFloat(String(a).replace(',', '.')); if (!isNaN(x) && x >= 0) nc.absence = x; }
+    SEASON_RULES[y] = nc;
   } else if (f === 'defaultRule') { RULE_DEFAULTS.rule = v; }
   else { if (typeof v === 'number' && isNaN(v)) return; c[f] = v; }
   saveState();
@@ -7153,12 +7163,12 @@ function setRuleParam(scope, f, v) {
 }
 function renderRulesPage() {
   const el = document.getElementById('rules-body'); if (!el) return;
-  el.innerHTML = `<div class="di-sub" style="margin:0 2px 10px">How each rule is calculated. These are the defaults for <b>new seasons</b> — each season keeps its own copy (📅 Seasons), so past champions never change.</div>
+  el.innerHTML = `<div class="di-sub" style="margin:0 2px 10px">How each rule works. Values (minimum %, absence worth, Outro) are set per season in 📅 Seasons, so past champions never change.</div>
     <div class="card st-list" style="margin-bottom:12px"><div class="st-row"><span>⭐ Rule for new seasons</span><select class="st-in" style="width:auto" onchange="setRuleParam('def:x','defaultRule',this.value)">${Object.keys(RULE_INFO).map(r => `<option value="${r}"${RULE_DEFAULTS.rule===r?' selected':''}>${RULE_INFO[r].name}</option>`).join('')}</select></div></div>`
     + Object.keys(RULE_INFO).map(r => `<div class="card st-list" style="margin-bottom:12px">
         <div style="padding:10px 14px 4px;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800">${RULE_INFO[r].icon} ${RULE_INFO[r].name}</div>
         <div class="di-sub" style="padding:0 14px 6px">${RULE_INFO[r].text}</div>
-        ${ruleParamsHtml(Object.assign({ rule:r }, RULE_DEFAULTS[r]), 'def:' + r)}</div>`).join('');
+        <div style="height:6px"></div></div>`).join('');
 }
 function renderSeasonsPage() {
   const el = document.getElementById('seasons-body'); if (!el) return;
@@ -7174,7 +7184,7 @@ function renderSeasonsPage() {
       return `<div class="card st-list" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px 6px">
           <span style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900">${y}${y===SELECTED_YEAR?' <span style="font-size:11px;color:var(--scp-green)">· selected</span>':''}</span>
-          <span style="font-size:12px;font-weight:700">${champ.length ? (done ? '🏆 ' : '1º ') + champ.map(p => p.name).join(' & ') + ` <span style="color:var(--dim);font-weight:500">${champ[0].adj}%</span>` : '<span style="color:var(--dim)">—</span>'}${done ? '' : ' <span style="font-size:10px;color:var(--amber)">in progress</span>'}</span>
+          <span style="font-size:12px;font-weight:700">${champ.length ? (done ? '🏆 ' : '1º ') + champ.map(p => p.name).join(' & ') + ` <span style="color:var(--dim);font-weight:500">${scoreTxt(champ[0])}</span>` : '<span style="color:var(--dim)">—</span>'}${done ? '' : ' <span style="font-size:10px;color:var(--amber)">in progress</span>'}</span>
         </div>
         <div class="st-row"><span>🏆 Champion rule</span><select class="st-in" style="width:auto" onchange="setRuleParam('y:${y}','rule',this.value)">${Object.keys(RULE_INFO).map(r => `<option value="${r}"${c.rule===r?' selected':''}>${RULE_INFO[r].name}</option>`).join('')}</select></div>
         ${ruleParamsHtml(c, 'y:' + y)}
@@ -7385,7 +7395,7 @@ function importJsonBackup(file) {
       GAMES_2025.length = 0; (state.GAMES_2025||[]).forEach(g => GAMES_2025.push(g));
       TOLERANCE = (typeof state.TOLERANCE === 'number') ? state.TOLERANCE : null;
       K_FACTOR = state.K_FACTOR || 20;
-      ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) RULE_DEFAULTS = state.RULE_DEFAULTS; else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
+      ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) Object.keys(state.RULE_DEFAULTS).forEach(k => { RULE_DEFAULTS[k] = (typeof state.RULE_DEFAULTS[k] === 'object') ? Object.assign({}, RULE_DEFAULTS[k], state.RULE_DEFAULTS[k]) : state.RULE_DEFAULTS[k]; }); else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
       SEASON_RULES = (state.SEASON_RULES && typeof state.SEASON_RULES === 'object') ? state.SEASON_RULES : {};
       if (!state.SEASON_RULES) [...new Set((state.GAMES_ALL_YEARS||[]).map(g => g.year))].forEach(y => { SEASON_RULES[String(y)] = { rule:'adj', eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false }; }); STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
       STAT_DEFS = Array.isArray(state.STAT_DEFS) ? state.STAT_DEFS : defaultStatDefs();
@@ -7432,7 +7442,7 @@ function resetAppData() {
   PLAYER_STATS.length = 0;
   TOLERANCE = null;
   K_FACTOR = 20;
-  ELIGIBILITY_PCT = 30; ELIGIBILITY_MODE = 'games'; ELIGIBILITY_TOP_PCT = 50; STAR_GOLD_ELO = 540; STAR_SILVER_ELO = 400; SEASON_RULES = {}; RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ absence:0.35, excludeOutro:true } };
+  ELIGIBILITY_PCT = 30; ELIGIBILITY_MODE = 'games'; ELIGIBILITY_TOP_PCT = 50; STAR_GOLD_ELO = 540; STAR_SILVER_ELO = 400; SEASON_RULES = {}; RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ eligMode:'games', eligPct:35, eligTopPct:50, absence:0.35, excludeOutro:true }, pen:{ eligMode:'games', eligPct:35, eligTopPct:50, penalty:0.2, excludeOutro:false } };
   STAT_DEFS = defaultStatDefs();
   MOTM_FORMULA = defaultMotmFormula();
   BEST_GOALS = {};
@@ -7893,7 +7903,7 @@ function buildPastSeasonsHtml(name) {
     if (!me) { pos = '—'; detail = 'Did not play'; }
     else {
       const el = s.eligible.find(p => p.name === name);
-      detail = `${me.games} games · ${me.w}W ${me.l}L · ${me.adj}%`;
+      detail = `${me.games} games · ${me.w}W ${me.l}L · ${scoreTxt(me)}`;
       pos = el ? `${el.rank<=3?rankMedal(el.rank)+' ':''}#${el.rank} <span style="color:var(--dim);font-weight:400">/ ${s.eligible.length}</span>`
                : `<span style="color:var(--dim);font-weight:400">Not eligible (min ${s.minG})</span>`;
     }
