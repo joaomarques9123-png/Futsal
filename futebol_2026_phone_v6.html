@@ -756,6 +756,7 @@ select.st-in { width: auto; }
 .tla-time { font-family:'Barlow Condensed',sans-serif; font-size:17px; }
 /* modals stay clear of the iPhone status bar */
 #app-modal, #gd-modal { max-height: calc(100vh - env(safe-area-inset-top,0px) - 60px) !important; top: calc(50% + env(safe-area-inset-top,0px)/2 + 10px) !important; }
+  .rt-table td, .rt-table th { padding:7px 4px; border-bottom:1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -1384,6 +1385,7 @@ select.st-in { width: auto; }
     <div class="home-card home-shortcut" onclick="navigateTo('settings-data')"><span class="icon">💾</span><span class="label">Data</span></div>
     <div class="home-card home-shortcut" onclick="navigateTo('settings-rules')"><span class="icon">🏆</span><span class="label">Champion rules</span></div>
     <div class="home-card home-shortcut" onclick="navigateTo('settings-seasons')"><span class="icon">📅</span><span class="label">Seasons</span></div>
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-ruletest')"><span class="icon">🧪</span><span class="label">Champion rule test</span></div>
   </div>
 </div>
 <div id="tab-settings-general" class="page">
@@ -1409,6 +1411,7 @@ select.st-in { width: auto; }
 </div>
 <div id="tab-settings-rules" class="page"><div id="rules-body"></div></div>
 <div id="tab-settings-seasons" class="page"><div id="seasons-body"></div></div>
+<div id="tab-settings-ruletest" class="page"><div id="rt-controls"></div><div id="rt-body"></div></div>
 
 <!-- Generic modal used for Save Game / Add-Edit Player / Edit Stats -->
 <!-- Global game-detail modal — lives outside every .page so it can be opened from Home widgets too -->
@@ -2183,6 +2186,7 @@ const PAGE_TITLES = {
   'settings-data':    'Data',
   'settings-rules':   'Champion Rules',
   'settings-seasons': 'Seasons',
+  'settings-ruletest': 'Rule Test',
   'more-stats':     'More Stats',
   'duos-menu':      'Duos',
   'duo-insights':   'Duo Insights',
@@ -2219,6 +2223,7 @@ function showPage(id) {
   if (id === 'settings' || id === 'settings-general' || id === 'settings-data') renderSettingsTab();
   if (id === 'settings-rules') renderRulesPage();
   if (id === 'settings-seasons') renderSeasonsPage();
+  if (id === 'settings-ruletest') { RT = null; renderRuleTest(); }
   if (id === 'home') renderHomeWidgets();
   if (id === 'log-stats-pick') renderLogStatsPick();
   if (id === 'stats') { gamesFilter = 1; renderStats(); }
@@ -7190,6 +7195,83 @@ function renderSeasonsPage() {
         ${ruleParamsHtml(c, 'y:' + y)}
         <div class="di-sub" style="padding:4px 14px 10px">${st.total} games counted</div></div>`;
     }).join('');
+}
+
+// ── Settings → Champion rule test (sandbox: nothing is saved unless you press Apply) ──
+let RT = null;
+function rtInit(y) {
+  y = y || SELECTED_YEAR;
+  RT = { year: y, elig: true, cfg: JSON.parse(JSON.stringify(seasonCfg(y))) };
+  ['adj','pen','falta'].forEach(r => { RT['keep_' + r] = Object.assign({ rule:r }, JSON.parse(JSON.stringify(RULE_DEFAULTS[r] || {}))); });
+  RT['keep_' + RT.cfg.rule] = RT.cfg;
+}
+function rtSet(f, v) {
+  if (f === 'year') { rtInit(+v); }
+  else if (f === 'elig') RT.elig = v;
+  else if (f === 'rule') {   // keep min games / Outro when switching method
+    const old = RT.cfg, nc = RT['keep_' + v];
+    ['eligMode','eligPct','eligTopPct','excludeOutro'].forEach(k => nc[k] = old[k]);
+    RT.cfg = nc;
+  }
+  else { if (typeof v === 'number' && isNaN(v)) return; RT.cfg[f] = v; }
+  renderRuleTest(f !== 'eligPct' && f !== 'eligTopPct' && f !== 'penalty' && f !== 'absence');
+}
+function rtApply() {
+  if (!confirm('Use this rule for ' + RT.year + '? The champion of ' + RT.year + ' will follow it.')) return;
+  SEASON_RULES[String(RT.year)] = JSON.parse(JSON.stringify(RT.cfg));
+  saveState(); useSeasonRule(SELECTED_YEAR); refreshAll(); renderRuleTest(true);
+
+}
+function rtRows(cfg, year, eligOnly) {
+  const save = [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT];
+  try {
+    CUR_RULE = cfg; ELIGIBILITY_MODE = cfg.eligMode || 'games'; ELIGIBILITY_PCT = cfg.eligPct || 35; ELIGIBILITY_TOP_PCT = cfg.eligTopPct || 50;
+    const games = GAMES_ALL_YEARS.filter(g => g.year === year);
+    const minG = minGamesFor(games), total = countedGames(games).length;
+    const list = rankingTableFor(games, false, true);
+    const el = list.filter(p => p.games >= minG);
+    const ranks = competitionRanks(el, (a,b) => adjX(a) === adjX(b) && rankTieCmp(a,b) === 0);
+    el.forEach((p,i) => p.rank = ranks[i]);
+    list.forEach(p => { p.elig = p.games >= minG; if (!p.elig) p.rank = null; p.miss = Math.max(0, total - p.games); });
+    return { rows: eligOnly ? el : list, minG, total };
+  } finally { [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT] = save; }
+}
+function renderRuleTest(redrawControls = true) {
+  if (!RT) rtInit();
+  const c = RT.cfg;
+  if (redrawControls) {
+    const years = [...new Set(GAMES_ALL_YEARS.map(g => g.year))].sort((a,b) => b - a);
+    const saved = seasonCfg(RT.year);
+    const same = JSON.stringify(saved) === JSON.stringify(c);
+    document.getElementById('rt-controls').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <select class="st-in" style="flex:1;width:auto" onchange="rtSet('year',this.value)">${years.map(y => `<option value="${y}"${y===RT.year?' selected':''}>${y}</option>`).join('')}</select>
+        <select class="st-in" style="flex:2;width:auto" onchange="rtSet('rule',this.value)">${Object.keys(RULE_INFO).map(r => `<option value="${r}"${c.rule===r?' selected':''}>${RULE_INFO[r].icon} ${RULE_INFO[r].name}</option>`).join('')}</select>
+        <button class="btn ${RT.elig?'btn-primary':''}" style="padding:0 12px" onclick="rtSet('elig',${!RT.elig})" title="Eligible only">👑</button>
+      </div>
+      <div class="card st-list" style="margin-bottom:8px">${ruleParamsHtml(c, 'rt').replace(/setRuleParam\('rt',/g, 'rtSet(')}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;font-size:11px;color:var(--dim)">
+        <span>Saved rule for ${RT.year}: <b>${RULE_INFO[saved.rule].name}</b>${same ? ' (= this test)' : ''}</span>
+        ${same ? '' : `<button class="btn btn-primary" style="padding:4px 10px;font-size:11px" onclick="rtApply()">Apply to ${RT.year}</button>`}
+      </div>`;
+  }
+  const t = rtRows(c, RT.year, RT.elig);
+  const real = rtRows(seasonCfg(RT.year), RT.year, true).rows;
+  const realRank = {}; real.forEach(p => realRank[p.name] = p.rank);
+  const pts = c.rule === 'falta';
+  const fmt = p => pts ? p.pts.toFixed(1) : p.adjExact.toFixed(1) + '%';
+  document.getElementById('rt-body').innerHTML = `
+    <div class="di-sub" style="margin:0 2px 6px">${t.total} games counted · min ${t.minG} games · ± vs saved rule</div>
+    <div class="card" style="padding:4px 8px;overflow-x:auto"><table class="stats-table rt-table" style="width:100%">
+      <thead><tr><th>#</th><th>±</th><th style="text-align:left">Player</th><th>G</th><th>W</th><th>Abs</th><th>${pts ? 'Pts' : c.rule === 'pen' ? 'Score%' : 'Adj%'}</th></tr></thead>
+      <tbody>${t.rows.map(p => {
+        const rr = realRank[p.name];
+        const d = (p.rank && rr) ? rr - p.rank : null;
+        const dTxt = !p.rank ? '' : rr == null ? '<span style="color:var(--scp-green)">new</span>' : d > 0 ? `<span style="color:var(--scp-green)">▲${d}</span>` : d < 0 ? `<span style="color:var(--red)">▼${-d}</span>` : '<span style="color:var(--dim)">=</span>';
+        return `<tr style="${p.elig ? '' : 'opacity:.45'}"><td style="text-align:center">${p.rank ? (p.rank <= 3 ? rankMedal(p.rank) : p.rank) : '—'}</td><td style="text-align:center;font-size:11px">${dTxt}</td>
+          <td style="font-weight:700">${p.name}</td><td style="text-align:center">${p.games}</td><td style="text-align:center">${p.w}</td><td style="text-align:center">${p.miss}</td>
+          <td style="text-align:center;font-weight:700">${fmt(p)}</td></tr>`; }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--dim);padding:16px">No players</td></tr>'}</tbody>
+    </table></div>`;
 }
 
 // ── Settings → Stats to collect ──
