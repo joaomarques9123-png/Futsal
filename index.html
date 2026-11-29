@@ -4697,6 +4697,34 @@ function renderGoalAnalysis() {
     { tabLabel: 'Comebacks', previewHtml: prev(comebacks[0] && gref(comebacks[0].g), comebacks[0] ? comebacks[0].at + ' → ' + comebacks[0].fin : ''), body: desc('Wins after being behind — tap to open the game.') + all(comebacks, (x, r) => line(r, `Team ${x.side}`, x.v, x.v===1?'goal down':'goals down', `${gref(x.g)} · was ${x.at} → won ${x.fin}`, x.g)) },
     { tabLabel: 'Goal runs', body: desc('3 or more goals in a row by the same team.') + all(runs, (x, r) => line(r, `Team ${x.side}`, x.v, 'in a row', `${gref(x.g)} · ${x.txt}`, x.g)) }
   ]));
+  // ── ⏳ latest first goal of a game
+  const firsts = timed.map(({g,s}) => { const e = s.find(x => typeof x.t === 'number'); return e ? { g, e } : null; }).filter(Boolean).sort((a,b) => b.e.t - a.e.t);
+  tiles.push(categoryTile('⏳', 'Latest first goal', [
+    { tabLabel: 'Latest first goal', previewHtml: prev(firsts[0] && gref(firsts[0].g), firsts[0] ? '1st goal at ' + mmss(firsts[0].e.t) : ''),
+      body: desc('Games where the first goal took longest to arrive (game clock).') + all(firsts, (x, r) => line(r, nameLink(x.e.player) + (x.e.key==='ownGoals' ? ' <span class="s">(OG)</span>' : ''), mmss(x.e.t), '', gref(x.g), x.g, x.e.t)) }
+  ]));
+  // ── 🧱 longest time a team went without scoring (from kick-off, between goals, until the last goal of the game)
+  const droughts = [];
+  timed.forEach(({g,s}) => {
+    const ts = s.filter(x => typeof x.t === 'number');
+    if (!ts.length) return;
+    const end = ts[ts.length-1].t;
+    ['A','B'].forEach(side => {
+      const mine = ts.filter(x => x.side === side).map(x => x.t);
+      const marks = [0, ...mine];
+      let best = null;
+      for (let i = 0; i < marks.length; i++) {
+        const from = marks[i], to = i+1 < marks.length ? marks[i+1] : end;
+        if (to > from && (!best || to - from > best.v)) best = { v: to - from, from, to, open: i+1 >= marks.length };
+      }
+      if (best) droughts.push({ g, side, ...best, team: (side==='A' ? g.teamA : g.teamB).filter(n => !n.startsWith('Outro')) });
+    });
+  });
+  droughts.sort((a,b) => b.v - a.v);
+  tiles.push(categoryTile('🧱', 'Goal drought', [
+    { tabLabel: 'Longest drought', previewHtml: prev(droughts[0] && gref(droughts[0].g), droughts[0] ? mmss(droughts[0].v) + ' without scoring' : ''),
+      body: desc('Longest spell a team went without scoring — from kick-off, between its goals, or until the last goal of the game.') + all(droughts, (x, r) => line(r, `Team ${x.side} <span class="s">${x.team.slice(0,3).join(', ')}${x.team.length>3?'…':''}</span>`, mmss(x.v), '', `${gref(x.g)} · ${mmss(x.from)} → ${mmss(x.to)}${x.open ? ' (no more goals)' : ''}`, x.g, x.from)) }
+  ]));
   // ── 🤝 partnerships
   const pArr = Object.entries(pairs).map(([k,v]) => { const [a,b] = k.split('|'); return { a, b, v }; }).sort((x,y) => y.v-x.v);
   tiles.push(categoryTile('🤝', 'Partnerships', [
@@ -5666,6 +5694,11 @@ function openGameDetail(gameId) {
   const modal = document.getElementById('gd-modal');
   const overlay = document.getElementById('gd-modal-overlay');
   if (!modal || !overlay) return;
+  // opened from a list inside another window → show the game on top of it
+  const am = document.getElementById('app-modal');
+  const onTop = am && am.style.display !== 'none' && am.style.display !== '';
+  overlay.style.zIndex = onTop ? 1200 : 1000;
+  modal.style.zIndex = onTop ? 1201 : 1001;
   const s = gdScore(g), winA = g.winner==='A';
   const teamGoals = { A: s.A, B: s.B };
   const motmRes = s.filmed ? computeGameMOTM(g.id) : [];
