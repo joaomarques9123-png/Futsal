@@ -4437,7 +4437,7 @@ function amPreview(inp) {   // shows how the typed value was understood
   out.style.color = 'var(--muted)';
   out.textContent = inp.id === 'am-start' ? '= ' + fmtClockLong(v) : '= ' + fmtClockLong(v) + (v >= st ? ' → game ' + fmtClockLong(v - st) : ' (before kick-off!)');
 }
-function amRefreshHints() { document.querySelectorAll('#am-edit .am-t, #am-start').forEach(amPreview); }
+function amRefreshHints() { document.querySelectorAll('#am-edit .am-t, #am-start, #am-end').forEach(amPreview); }
 
 function renderAddMinutesList() {
   const el = document.getElementById('am-list'); if (!el) return;
@@ -4476,6 +4476,11 @@ function renderAddMinutesEdit() {
       <div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
         <span style="font-size:12px;font-weight:700;flex:1">Game starts at (video time)</span>
         <input id="am-start" class="rk-sel" inputmode="decimal" placeholder="e.g. 045" value="${start ? fmtClockLong(start) : ''}" oninput="amRefreshHints()" style="width:84px;text-align:center;font-size:15px;font-weight:700">
+        <span class="am-hint" style="font-size:11px;min-width:44px"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <span style="font-size:12px;font-weight:700;flex:1">Game ends at (video time) <span style="font-weight:500;color:var(--dim)">· optional</span></span>
+        <input id="am-end" class="rk-sel" inputmode="decimal" placeholder="e.g. 10230" value="${typeof g.gameEnd === 'number' ? fmtClockLong(g.gameEnd + start) : ''}" oninput="amPreview(this)" style="width:84px;text-align:center;font-size:15px;font-weight:700">
         <span class="am-hint" style="font-size:11px;min-width:44px"></span>
       </div>
       <div style="font-size:10px;color:var(--dim);margin-top:6px">Write the VIDEO time of each goal — no need for ":" (1324 = 13:24, 10230 = 1:02:30). Game minute = video time − start.</div>
@@ -4536,6 +4541,15 @@ function saveAddMinutes() {
     ev.push(e);
     if (s.key === 'goals' && s.assist) ev.push({ id: id + 'a', t: s.t, player: s.assist, key: 'assists', goalId: id });
   });
+  // optional final whistle (game clock) — used by the "Goal drought" widget
+  const enRaw = ((document.getElementById('am-end')||{}).value || '').trim();
+  if (enRaw) {
+    const ve = parseLooseClock(enRaw);
+    if (ve === null) { alert('Game end: write the video time, e.g. 10230 for 1:02:30'); return; }
+    const lastT = Math.max(0, ...list.filter(x => x.t != null).map(x => x.t));
+    if (ve - start < lastT) { alert(`Game end (${fmtClockLong(ve)}) is before the last goal.`); return; }
+    g.gameEnd = ve - start;
+  } else delete g.gameEnd;
   g.events = ev.concat(others);
   g.ytStart = start;   // same offset used by the ▶ video links
   saveState();
@@ -4695,6 +4709,36 @@ function renderGoalAnalysis() {
   tiles.push(categoryTile('🔄', 'Games', [
     { tabLabel: 'Comebacks', previewHtml: prev(comebacks[0] && gref(comebacks[0].g), comebacks[0] ? comebacks[0].at + ' → ' + comebacks[0].fin : ''), body: desc('Wins after being behind — tap to open the game.') + all(comebacks, (x, r) => line(r, `Team ${x.side}`, x.v, x.v===1?'goal down':'goals down', `${gref(x.g)} · was ${x.at} → won ${x.fin}`, x.g)) },
     { tabLabel: 'Goal runs', body: desc('3 or more goals in a row by the same team.') + all(runs, (x, r) => line(r, `Team ${x.side}`, x.v, 'in a row', `${gref(x.g)} · ${x.txt}`, x.g)) }
+  ]));
+  // ── ⏳ latest first goal of a game
+  const firsts = timed.map(({g,s}) => { const e = s.find(x => typeof x.t === 'number'); return e ? { g, e } : null; }).filter(Boolean).sort((a,b) => b.e.t - a.e.t);
+  tiles.push(categoryTile('⏳', 'Latest first goal', [
+    { tabLabel: 'Latest first goal', previewHtml: prev(firsts[0] && gref(firsts[0].g), firsts[0] ? '1st goal at ' + mmss(firsts[0].e.t) : ''),
+      body: desc('Games where the first goal took longest to arrive (game clock).') + all(firsts, (x, r) => line(r, nameLink(x.e.player) + (x.e.key==='ownGoals' ? ' <span class="s">(OG)</span>' : ''), mmss(x.e.t), '', gref(x.g), x.g, x.e.t)) }
+  ]));
+  // ── 🧱 longest time a team went without scoring (from kick-off, between goals, until the last goal of the game)
+  const droughts = [];
+  timed.forEach(({g,s}) => {
+    const ts = s.filter(x => typeof x.t === 'number');
+    if (!ts.length) return;
+    const lastGoal = ts[ts.length-1].t;
+    const hasEnd = typeof g.gameEnd === 'number' && g.gameEnd >= lastGoal;
+    const end = hasEnd ? g.gameEnd : lastGoal;
+    ['A','B'].forEach(side => {
+      const mine = ts.filter(x => x.side === side).map(x => x.t);
+      const marks = [0, ...mine];
+      let best = null;
+      for (let i = 0; i < marks.length; i++) {
+        const from = marks[i], to = i+1 < marks.length ? marks[i+1] : end;
+        if (to > from && (!best || to - from > best.v)) best = { v: to - from, from, to, open: i+1 >= marks.length };
+      }
+      if (best) droughts.push({ g, side, ...best, hasEnd, team: (side==='A' ? g.teamA : g.teamB).filter(n => !n.startsWith('Outro')) });
+    });
+  });
+  droughts.sort((a,b) => b.v - a.v);
+  tiles.push(categoryTile('🧱', 'Goal drought', [
+    { tabLabel: 'Longest drought', previewHtml: prev(droughts[0] && gref(droughts[0].g), droughts[0] ? mmss(droughts[0].v) + ' without scoring' : ''),
+      body: desc('Longest spell a team went without scoring — from kick-off, between its goals, or until the end (final whistle if added in ⏱ Add minutes, otherwise the last goal).') + all(droughts, (x, r) => line(r, `Team ${x.side} <span class="s">${x.team.slice(0,3).join(', ')}${x.team.length>3?'…':''}</span>`, mmss(x.v), '', `${gref(x.g)} · ${mmss(x.from)} → ${mmss(x.to)}${x.open ? (x.hasEnd ? ' (until the end)' : ' (no more goals)') : ''}`, x.g, x.from)) }
   ]));
   // ── 🤝 partnerships
   const pArr = Object.entries(pairs).map(([k,v]) => { const [a,b] = k.split('|'); return { a, b, v }; }).sort((x,y) => y.v-x.v);
@@ -5665,6 +5709,11 @@ function openGameDetail(gameId) {
   const modal = document.getElementById('gd-modal');
   const overlay = document.getElementById('gd-modal-overlay');
   if (!modal || !overlay) return;
+  // opened from a list inside another window → show the game on top of it
+  const am = document.getElementById('app-modal');
+  const onTop = am && am.style.display !== 'none' && am.style.display !== '';
+  overlay.style.zIndex = onTop ? 1200 : 1000;
+  modal.style.zIndex = onTop ? 1201 : 1001;
   const s = gdScore(g), winA = g.winner==='A';
   const teamGoals = { A: s.A, B: s.B };
   const motmRes = s.filmed ? computeGameMOTM(g.id) : [];
