@@ -123,6 +123,30 @@ body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-se
 .ls-count-btn.extra .cb-value { color: #4a7fb5; }
 .ls-count-btn.disabled { opacity: 0.5; pointer-events: none; }
 .ls-count-btn.just-tapped { background: #dcefe3; }
+#tab-log-stats-entry.page { padding: 8px 10px 0; }
+.ls-top { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+.ls-ib { height:32px; min-width:34px; padding:0 8px; border:1px solid var(--border2); border-radius:8px; background:var(--surface); font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.ls-ib.active { background:var(--scp-green); color:#fff; border-color:var(--scp-green); }
+.ls-ib.ls-wide { font-size:12px; }
+.ls-ib.ls-yt { background:#e10600; border-color:#e10600; color:#fff; font-size:11px; padding:0 7px; }
+.ls-ib.set { border-color:var(--scp-green); color:var(--scp-green); background:#e8f5ec; }
+.ls-ib:disabled { opacity:.35; }
+#ls-clock { font-family:'Barlow Condensed',sans-serif; font-size:21px; font-weight:800; min-width:52px; text-align:center; cursor:pointer; }
+.ls-info { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; font-size:11px; color:var(--dim); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:4px 10px; margin-bottom:6px; }
+.ls-mini-score { font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:900; color:var(--text); }
+.ls-mini-score b { font-size:11px; padding:1px 5px; border-radius:4px; }
+.ls-mini-score b.a { background:#d9f0e1; color:#0a6b35; } .ls-mini-score b.b { background:#dbe9fb; color:#1f5fa8; }
+.ls-team { border-radius:10px; padding:4px 6px 2px; margin-bottom:6px; border-left:4px solid; }
+.ls-team-a { background:#e9f6ee; border-color:#2e9e5b; } .ls-team-b { background:#e8f1fc; border-color:#3b7dd8; }
+.ls-team-h { font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; padding:1px 2px 3px; }
+.ls-team-a .ls-team-h { color:#1d7a45; } .ls-team-b .ls-team-h { color:#2a63b0; }
+#tab-log-stats-entry .ls-player-row { display:flex; align-items:center; gap:6px; padding:3px 4px 3px 8px; margin-bottom:4px; border-radius:8px; }
+#tab-log-stats-entry .ls-p-name { flex:1; min-width:0; margin:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#tab-log-stats-entry .ls-counters-row { gap:4px; flex-shrink:0; }
+#tab-log-stats-entry .ls-count-btn { flex:none; width:50px; height:34px; padding:0; gap:3px; }
+#tab-log-stats-entry .ls-count-btn .cb-icon { font-size:12px; }
+.ls-bottom { position:sticky; bottom:0; display:flex; gap:8px; align-items:center; padding:6px 0 10px; background:var(--bg); }
+.ls-bottom .ls-ib { height:38px; min-width:44px; font-size:18px; }
 
 .icon-btn:active { opacity: 0.6; }
 .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
@@ -902,36 +926,31 @@ select.st-in { width: auto; }
      TAB — LOG STATS (entry)
 ════════════════════════════════ -->
 <div id="tab-log-stats-entry" class="page">
-  <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
-    <div id="ls-timer-ctrls" style="display:flex;align-items:center;gap:6px">
-      <button class="rk-btn" id="ls-timer-btn" onclick="lsTimerToggle()">▶ Start</button>
-      <span id="ls-clock" onclick="lsTimerSet()" title="Tap to set the time" style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;min-width:58px;text-align:center;cursor:pointer">00:00</span>
-      <button class="rk-btn" onclick="lsTimerReset()" title="Reset timer">↺</button>
+  <div class="ls-top">
+    <div id="ls-timer-ctrls" style="display:flex;align-items:center;gap:5px">
+      <button class="ls-ib" id="ls-timer-btn" onclick="lsTimerToggle()" title="Start / pause">▶</button>
+      <span id="ls-clock" onclick="lsTimerSet()" title="Tap to set the time">00:00</span>
+      <button class="ls-ib" onclick="lsTimerReset()" title="Reset timer">↺</button>
     </div>
-    <button class="duo-min-btn" id="ls-undo-btn" onclick="lsUndoLast()" disabled style="margin-left:auto">↩ Undo last</button>
-  </div>
-  <div id="ls-live-score-bar" style="position:sticky;top:0;z-index:5;background:var(--scp-green);border-radius:var(--radius);padding:10px 16px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:14px">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,0.75)">Team A</div>
-      <div id="ls-scoreA" style="font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;color:#fff;line-height:1">0</div>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
-      <div style="color:rgba(255,255,255,0.5);font-size:20px;line-height:1">–</div>
-      <div id="ls-clock-mini" style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.8)"></div>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,0.75)">Team B</div>
-      <div id="ls-scoreB" style="font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;color:#fff;line-height:1">0</div>
+    <div style="display:flex;align-items:center;gap:5px;margin-left:auto">
+      <button class="ls-ib ls-yt" id="ls-yt-btn" onclick="lsOpenVideo()" title="Open the game video at the clock time">▶︎ YT</button>
+      <button class="ls-ib ls-wide" id="ls-vstart-btn" onclick="lsSetVideoStart()" title="Game start in the video">🎬 —</button>
+      <button class="ls-ib ls-wide" id="ls-end-btn" onclick="lsEndGame()" title="Game ended — save the clock as the final time">🏁</button>
+      <button class="ls-ib" id="ls-lock-btn" onclick="lsLockBtn()" title="Lock / unlock">🔒</button>
     </div>
   </div>
-  <div id="ls-entry-banner"></div>
-  <div style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--scp-green);margin:14px 0 8px">Team A</div>
-  <div id="ls-teamA-rows"></div>
-  <div style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--scp-green);margin:14px 0 8px">Team B</div>
-  <div id="ls-teamB-rows"></div>
-  <div style="display:flex;gap:10px;margin-top:16px">
-    <button class="btn" style="flex:1" onclick="goBack()">Cancel</button>
-    <button class="btn btn-primary" style="flex:1" id="ls-confirm-btn" onclick="lsAttemptConfirm()">Confirm</button>
+  <div class="ls-info">
+    <span id="ls-info-game">—</span>
+    <span class="ls-mini-score"><b class="a">A</b> <span id="ls-scoreA">0</span> – <span id="ls-scoreB">0</span> <b class="b">B</b></span>
+    <span id="ls-info-state" style="text-align:right">—</span>
+  </div>
+  <div id="ls-entry-banner" style="display:none"></div>
+  <div class="ls-team ls-team-a"><div class="ls-team-h">Team A</div><div id="ls-teamA-rows"></div></div>
+  <div class="ls-team ls-team-b"><div class="ls-team-h">Team B</div><div id="ls-teamB-rows"></div></div>
+  <div class="ls-bottom">
+    <button class="ls-ib" id="ls-undo-btn" onclick="lsUndoLast()" disabled title="Undo last">↩</button>
+    <button class="btn" style="flex:1;padding:9px" onclick="goBack()">Cancel</button>
+    <button class="btn btn-primary" style="flex:1;padding:9px" id="ls-confirm-btn" onclick="lsAttemptConfirm()">Confirm</button>
   </div>
 </div>
 
@@ -6047,29 +6066,13 @@ function renderLogStatsEntry() {
   setTimeout(lsTimerRender, 0);
   const g = lsCurrentGame;
   if (!g) return;
-  const banner = document.getElementById('ls-entry-banner');
   const hasStats = lsHasStats(g.id);
-
-  if (lsIsLocked && hasStats) {
-    banner.className = 'ls-banner locked';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--scp-green);font-weight:600;margin-top:4px">🔒 Viewing only — stats already logged</div></div>
-      <button class="ls-banner-btn" onclick="lsAskUnlock()">Unlock</button>`;
-  } else if (lsIsLocked && !hasStats) {
-    banner.className = 'ls-banner locked-nf';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--dim);font-style:italic;margin-top:4px">🔒 Marked as not filmed</div></div>
-      <button class="ls-banner-btn" onclick="lsAskUnlock()">Unlock</button>`;
-  } else if (!lsIsLocked && hasStats) {
-    banner.className = 'ls-banner open';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--scp-green);font-weight:600;margin-top:4px">🔓 Unlocked — saving will overwrite existing stats</div></div>`;
-  } else {
-    banner.className = 'ls-banner open';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--dim);font-style:italic;margin-top:4px">No stats · Not filmed yet — tap below to count</div></div>
-      <button class="ls-banner-btn secondary" onclick="lsAskLockNf()">Lock as not filmed</button>`;
-  }
+  const st = lsIsLocked ? (hasStats ? '🔒 view only' : '🔒 not filmed') : (hasStats ? '🔓 editing' : 'no stats yet');
+  document.getElementById('ls-info-game').textContent = '#' + g.id + ' · ' + g.date;
+  document.getElementById('ls-info-state').textContent = st;
+  const lb = document.getElementById('ls-lock-btn');
+  if (lb) { lb.textContent = lsIsLocked ? '🔓' : '🔒'; lb.title = lsIsLocked ? 'Unlock' : 'Lock as not filmed'; lb.style.display = (!lsIsLocked && hasStats) ? 'none' : ''; }
+  lsVideoBtnsRender();
 
   function rowsFor(team) { return team.filter(p=>p).map(name => lsCounterRow(name)).join(''); }
   document.getElementById('ls-teamA-rows').innerHTML = rowsFor(g.teamA);
@@ -6158,7 +6161,7 @@ function lsTimerRender() {
   const txt = fmtClock(lsTimerElapsed());
   if (el) { el.textContent = txt; el.style.color = lsTimer.running ? 'var(--scp-green)' : (lsTimerStarted() ? 'var(--amber)' : 'var(--dim)'); }
   if (mini) mini.textContent = lsTimerStarted() ? '⏱ ' + txt + (lsTimer.running ? '' : ' ⏸') : '';
-  if (btn) { btn.textContent = lsTimer.running ? '⏸ Pause' : (lsTimer.acc > 0 ? '▶ Resume' : '▶ Start'); btn.classList.toggle('active', lsTimer.running); }
+  if (btn) { btn.textContent = lsTimer.running ? '⏸' : '▶'; btn.classList.toggle('active', lsTimer.running); }
   const ctr = document.getElementById('ls-timer-ctrls');
   if (ctr) ctr.style.visibility = lsIsLocked ? 'hidden' : 'visible';
 }
@@ -6192,6 +6195,42 @@ function lsTimerSet() {
   lsTimer.acc = sec; lsTimer.startedAt = Date.now();
   if (!wasRunning) lsTimer.running = false;
   lsTimerRender();
+}
+
+// 🔒 one button: lock as not filmed / unlock
+function lsLockBtn() { lsIsLocked ? lsAskUnlock() : lsAskLockNf(); }
+// 🎬 Game start in the video & 🏁 game end (clock time = final time)
+function lsParseHms(v) {
+  const p = String(v).trim().split(':').map(x => parseInt(x, 10));
+  if (!p.length || p.some(isNaN)) return null;
+  return p.reduce((t, x) => t * 60 + x, 0);
+}
+function lsVideoBtnsRender() {
+  const g = lsCurrentGame; if (!g) return;
+  const vb = document.getElementById('ls-vstart-btn'), eb = document.getElementById('ls-end-btn');
+  const yb = document.getElementById('ls-yt-btn');
+  if (yb) yb.style.display = (g.youtube && ytVideoId(g.youtube)) ? '' : 'none';
+  if (vb) { const has = typeof g.ytStart === 'number' && g.ytStart > 0; vb.textContent = '🎬 ' + (has ? fmtClockLong(g.ytStart) : '—'); vb.classList.toggle('set', has); vb.disabled = lsIsLocked; }
+  if (eb) { const has = typeof g.gameEnd === 'number'; eb.textContent = has ? '🏁 ' + fmtClock(g.gameEnd) : '🏁'; eb.classList.toggle('set', has); eb.disabled = lsIsLocked; }
+}
+function lsOpenVideo() {
+  const g = lsCurrentGame; if (!g) return;
+  openYouTubeAt(g.id, lsTimerStarted() ? Math.floor(lsTimerElapsed()) + 10 : null);   // opens at the clock time
+}
+function lsSetVideoStart() {
+  const g = lsCurrentGame; if (!g || lsIsLocked) return;
+  const v = prompt('Game start in the video (h:mm:ss or mm:ss)', g.ytStart ? fmtClockLong(g.ytStart) : '');
+  if (v == null) return;
+  if (!String(v).trim()) { delete g.ytStart; } else { const sec = lsParseHms(v); if (sec == null) { alert('Use h:mm:ss or mm:ss, e.g. 2:35'); return; } g.ytStart = sec; }
+  saveState(); lsVideoBtnsRender();
+}
+function lsEndGame() {
+  const g = lsCurrentGame; if (!g || lsIsLocked) return;
+  if (!lsTimerStarted()) { alert('Start the clock first — the end time is taken from the clock.'); return; }
+  const t = Math.floor(lsTimerElapsed());
+  if (typeof g.gameEnd === 'number' && !confirm('Replace the end time ' + fmtClock(g.gameEnd) + ' with ' + fmtClock(t) + '?')) return;
+  if (typeof g.gameEnd !== 'number' && !confirm('Game ended at ' + fmtClock(t) + '?')) return;
+  g.gameEnd = t; lsTimerPause(); saveState(); lsVideoBtnsRender();
 }
 
 // ⏱ Timeline of a game: every recorded action by minute, with the running score after each goal
