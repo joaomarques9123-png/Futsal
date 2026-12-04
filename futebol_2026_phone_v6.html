@@ -123,6 +123,8 @@ body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-se
 .ls-count-btn.extra .cb-value { color: #4a7fb5; }
 .ls-count-btn.disabled { opacity: 0.5; pointer-events: none; }
 .ls-count-btn.just-tapped { background: #dcefe3; }
+.rec-game-row { cursor:pointer; border-radius:6px; }
+.rec-game-row:active { background:var(--surface2); }
 #tab-log-stats-entry.page { padding: 8px 10px 0; }
 .ls-top { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
 .ls-ib { height:32px; min-width:34px; padding:0 8px; border:1px solid var(--border2); border-radius:8px; background:var(--surface); font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
@@ -930,7 +932,7 @@ select.st-in { width: auto; }
     <div id="ls-timer-ctrls" style="display:flex;align-items:center;gap:5px">
       <button class="ls-ib" id="ls-timer-btn" onclick="lsTimerToggle()" title="Start / pause">▶</button>
       <span id="ls-clock" onclick="lsTimerSet()" title="Tap to set the time">00:00</span>
-      <button class="ls-ib" onclick="lsTimerReset()" title="Reset timer">↺</button>
+      <button class="ls-ib" onclick="lsTimerReset()" title="Reset everything (clock + stats)">↺</button>
     </div>
     <div style="display:flex;align-items:center;gap:5px;margin-left:auto">
       <button class="ls-ib ls-yt" id="ls-yt-btn" onclick="lsOpenVideo()" title="Open the game video at the clock time">▶︎ YT</button>
@@ -3556,6 +3558,7 @@ function renderRecords() {
     '🏅 Most Man of the Match awards': {cat:'motm', tab:'Awards'},
     '🏅 Total MOTM score': {cat:'motm', tab:'Total score'},
     '🏅 Average MOTM score / game': {cat:'motm', tab:'Avg score'},
+    '🏅 Best MOTM performances': {cat:'motm', tab:'Best performances'},
   };
   const CATEGORY_META = {
     streaks:     { icon:'🔥', title:'Streaks & Attendance' },
@@ -3584,12 +3587,13 @@ function renderRecords() {
       <span style="font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--scp-green)">${value}<span style="font-size:11px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400"> ${sub}</span></span>
     </div>`;
   }
-  function barRow(label, val, maxVal, color, sub) {
+  function barRow(label, val, maxVal, color, sub, gameId) {
     const pct = maxVal > 0 ? Math.round(val/maxVal*100) : 0;
-    return `<div style="margin-bottom:10px" data-player="${String(label).replace(/"/g,'&quot;')}">
+    const click = gameId ? ` onclick="openGameDetail(${JSON.stringify(gameId).replace(/"/g,'&quot;')})" class="rec-game-row"` : '';
+    return `<div style="margin-bottom:10px" data-player="${String(label).replace(/"/g,'&quot;')}"${click}>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
         <span style="font-weight:500">${label}</span>
-        <span style="color:${color};font-weight:700">${sub||val}</span>
+        <span style="color:${color};font-weight:700">${sub||val}${gameId ? ' <span style="color:var(--dim)">›</span>' : ''}</span>
       </div>
       <div style="height:6px;background:var(--surface2);border-radius:99px;overflow:hidden">
         <div style="height:100%;width:${Math.min(100,Math.max(0,pct))}%;background:${color};border-radius:99px"></div>
@@ -3764,20 +3768,20 @@ function renderRecords() {
         byGI[0] ? previewLine(byGI[0].name, byGI[0].gi+' G+A') : ''
       ) +
       card('🔥 Most involvement in a single game',
-        byBestGI.map(p=>barRow(p.name, p.maxGIGame||0, maxBGI, 'var(--amber)', `${p.maxGIGame||0} (G+A) · #${bestGameGI[p.name]||'—'}`)).join(''),
+        byBestGI.map(p=>barRow(p.name, p.maxGIGame||0, maxBGI, 'var(--amber)', `${p.maxGIGame||0} (G+A) · #${bestGameGI[p.name]||'—'}`, bestGameGI[p.name])).join(''),
         byBestGI[0] ? previewLine(byBestGI[0].name, (byBestGI[0].maxGIGame||0)+' G+A') : ''
       ) +
       // Row 3
       card('⚽ Most goals in a single game',
-        byBestG.map(p=>barRow(p.name, p.maxGoalsGame||0, maxBG, 'var(--scp-green)', `${p.maxGoalsGame||0} goals · #${bestGameG[p.name]||'—'}`)).join(''),
+        byBestG.map(p=>barRow(p.name, p.maxGoalsGame||0, maxBG, 'var(--scp-green)', `${p.maxGoalsGame||0} goals · #${bestGameG[p.name]||'—'}`, bestGameG[p.name])).join(''),
         byBestG[0] ? previewLine(byBestG[0].name, (byBestG[0].maxGoalsGame||0)+' goals') : ''
       ) +
       card('🎯 Most assists in a single game',
-        byBestA.map(p=>barRow(p.name, p.maxAssGame||0, maxBA, 'var(--scp-gold)', `${p.maxAssGame||0} assists · #${bestGameA[p.name]||'—'}`)).join(''),
+        byBestA.map(p=>barRow(p.name, p.maxAssGame||0, maxBA, 'var(--scp-gold)', `${p.maxAssGame||0} assists · #${bestGameA[p.name]||'—'}`, bestGameA[p.name])).join(''),
         byBestA[0] ? previewLine(byBestA[0].name, (byBestA[0].maxAssGame||0)+' assists') : ''
       ) +
       card('🛡️ Most ball recoveries in a single game',
-        byBestR.map(p=>barRow(p.name, p.maxRecGame||0, maxBR, '#4a7fb5', `${p.maxRecGame||0} recoveries · #${bestGameR[p.name]||'—'}`)).join(''),
+        byBestR.map(p=>barRow(p.name, p.maxRecGame||0, maxBR, '#4a7fb5', `${p.maxRecGame||0} recoveries · #${bestGameR[p.name]||'—'}`, bestGameR[p.name])).join(''),
         byBestR[0] ? previewLine(byBestR[0].name, (byBestR[0].maxRecGame||0)+' recoveries') : ''
       ) +
       card('🔥 Most consecutive games scoring',
@@ -3809,7 +3813,7 @@ function renderRecords() {
       card('🔝 Most goals in a game (both teams)', gamesByTotal.map((g,i)=>{
         const maxT = gamesByTotal[0].total;
         const pct = Math.round(g.total/maxT*100);
-        return `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+        return `<div class="rec-game-row" onclick="openGameDetail(${JSON.stringify(g.gameId).replace(/"/g,'&quot;')})" style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:10px;color:var(--dim);width:16px;text-align:right">${i+1}</span>
           <div>
             <div style="height:5px;background:var(--surface2);border-radius:99px;overflow:hidden">
@@ -3831,7 +3835,7 @@ function renderRecords() {
         const minT = [...gamesByTotal].reverse()[0].total;
         const maxT = gamesByTotal[0].total;
         const pct = Math.round(g.total/maxT*100);
-        return `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+        return `<div class="rec-game-row" onclick="openGameDetail(${JSON.stringify(g.gameId).replace(/"/g,'&quot;')})" style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:10px;color:var(--dim);width:16px;text-align:right">${i+1}</span>
           <div>
             <div style="height:5px;background:var(--surface2);border-radius:99px;overflow:hidden">
@@ -3852,7 +3856,7 @@ function renderRecords() {
       card('💥 Biggest win margin', gamesByDiff.map((g,i)=>{
         const maxD = gamesByDiff[0].diff;
         const pct = Math.round(g.diff/maxD*100);
-        return `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+        return `<div class="rec-game-row" onclick="openGameDetail(${JSON.stringify(g.gameId).replace(/"/g,'&quot;')})" style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:10px;color:var(--dim);width:16px;text-align:right">${i+1}</span>
           <div>
             <div style="height:5px;background:var(--surface2);border-radius:99px;overflow:hidden">
@@ -3897,7 +3901,7 @@ function renderRecords() {
           topScorerArr[0] ? previewLine(topScorerArr[0].name, topScorerArr[0].count+' game'+(topScorerArr[0].count===1?'':'s')) : ''
         ) +
         card('⚽ Best individual scoring performances',
-          performances.map(p=>barRow(p.player, p.goals, maxPerfGoals, 'var(--scp-green)', `${p.goals} goals · #${p.gameId} · ${p.date}`)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No goals logged yet</div>',
+          performances.map(p=>barRow(p.player, p.goals, maxPerfGoals, 'var(--scp-green)', `${p.goals} goals · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No goals logged yet</div>',
           performances[0] ? previewLine(performances[0].player, performances[0].goals+' goals') : ''
         );
       })() +
@@ -3928,7 +3932,7 @@ function renderRecords() {
           topAssisterArr[0] ? previewLine(topAssisterArr[0].name, topAssisterArr[0].count+' game'+(topAssisterArr[0].count===1?'':'s')) : ''
         ) +
         card('🎯 Best individual assist performances',
-          assistPerformances.map(p=>barRow(p.player, p.assists, maxPerfAssists, 'var(--amber)', `${p.assists} assists · #${p.gameId} · ${p.date}`)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No assists logged yet</div>',
+          assistPerformances.map(p=>barRow(p.player, p.assists, maxPerfAssists, 'var(--amber)', `${p.assists} assists · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No assists logged yet</div>',
           assistPerformances[0] ? previewLine(assistPerformances[0].player, assistPerformances[0].assists+' assists') : ''
         );
       })() +
@@ -3959,7 +3963,7 @@ function renderRecords() {
           topRecovererArr[0] ? previewLine(topRecovererArr[0].name, topRecovererArr[0].count+' game'+(topRecovererArr[0].count===1?'':'s')) : ''
         ) +
         card('🛡️ Best individual recovery performances',
-          recoveryPerformances.map(p=>barRow(p.player, p.recoveries, maxPerfRec, '#4a7fb5', `${p.recoveries} recoveries · #${p.gameId} · ${p.date}`)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No recoveries logged yet</div>',
+          recoveryPerformances.map(p=>barRow(p.player, p.recoveries, maxPerfRec, '#4a7fb5', `${p.recoveries} recoveries · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No recoveries logged yet</div>',
           recoveryPerformances[0] ? previewLine(recoveryPerformances[0].player, recoveryPerformances[0].recoveries+' recoveries') : ''
         );
       })() +
@@ -3987,7 +3991,20 @@ function renderRecords() {
         card('🏅 Average MOTM score / game',
           byAvgScore.map(p=>barRow(p.name, p.avgScore, maxAvg, 'var(--scp-gold)', `${p.avgScore.toFixed(1)}/game · ${p.games}g`)).join('') + '<div style="font-size:10px;color:var(--dim);font-style:italic;margin-top:10px">Use the 30%+ toggle above to hide small sample sizes</div>',
           byAvgScore[0] ? previewLine(byAvgScore[0].name, byAvgScore[0].avgScore.toFixed(1)) : ''
-        );
+        ) +
+        (() => {   // best single-game MOTM scores (like the goals "Best performances")
+          const perfs = [];
+          fGAMES.forEach(g => {
+            const res = computeGameMOTM(g.id); if (!res.length) return;
+            const win = getGameMOTMWinners(g.id).map(r => r.player);
+            res.forEach(r => { if (r.score > 0) perfs.push({ player:r.player, score:r.score, gameId:g.id, date:g.date, motm: win.includes(r.player) }); });
+          });
+          perfs.sort((a,b) => b.score - a.score);
+          const top = perfs.slice(0, 40), mx = top[0]?.score || 1;
+          return card('🏅 Best MOTM performances',
+            top.map(p => barRow(p.player + (p.motm ? ' 🏅' : ''), p.score, mx, 'var(--scp-gold)', `${p.score.toFixed(1)} pts · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No filmed games yet</div>',
+            top[0] ? previewLine(top[0].player, top[0].score.toFixed(1) + ' pts', '#' + top[0].gameId + ' · ' + top[0].date) : '');
+        })();
       })();
   }
 
@@ -6008,6 +6025,7 @@ function confirmSaveGameStats(gameId) {
 // can't accidentally change it.
 // ══════════════════════════════════════════
 let lsCurrentGame = null;
+let lsDraftRestored = false;
 let lsIsLocked = false;
 let lsLiveStats = {};
 let lsOrigRows = {};
@@ -6015,6 +6033,20 @@ let lsUndoStack = [];
 // Match clock for Log Stats — each tap is stored with the game time it happened at
 let lsEvents = [];   // [{t: seconds, player, key}]
 let lsTimer = { gameId:null, running:false, startedAt:0, acc:0, iv:null };
+// 📝 Drafts: what you count in Log Stats is kept on the phone until you press Confirm (or ↺ reset)
+const LS_DRAFT_KEY = 'futebol2026_ls_drafts';
+let lsDraftLast = 0;
+function lsDraftAll() { try { return JSON.parse(localStorage.getItem(LS_DRAFT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function lsDraftWrite(all) { try { localStorage.setItem(LS_DRAFT_KEY, JSON.stringify(all)); } catch (e) {} }
+function lsDraftSave() {
+  if (!lsCurrentGame || lsIsLocked) return;
+  const all = lsDraftAll();
+  all[lsCurrentGame.id] = { stats: lsLiveStats, events: lsEvents, undo: lsUndoStack.map(u => ({ name:u.name, field:u.field, evId: u.ev ? u.ev.id : null })), acc: Math.floor(lsTimerElapsed()), at: Date.now() };
+  lsDraftWrite(all); lsDraftLast = Date.now();
+}
+function lsDraftClear(id) { const all = lsDraftAll(); if (all[id]) { delete all[id]; lsDraftWrite(all); } }
+function lsHasDraft(id) { return !!lsDraftAll()[id]; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && lsCurrentGame && document.getElementById('tab-log-stats-entry')?.classList.contains('active')) lsDraftSave(); });
 
 function lsCssId(name) { return name.replace(/[^a-zA-Z0-9]/g, ''); }
 function lsHasStats(gameId) { return GOAL_STATS.some(r => r.gameId === gameId); }
@@ -6027,7 +6059,7 @@ function renderLogStatsPick() {
     const hasStats = lsHasStats(g.id);
     const lockedNf = !hasStats && !!g.notFilmedLocked;
     const cls = hasStats ? 'logged' : (lockedNf ? 'locked-nf' : '');
-    const tag = hasStats
+    const tag = lsHasDraft(g.id) ? '<span class="ls-tag ls-tag-notfilmed" style="background:#fff4d6;color:#8a6a10">📝 Draft</span>' : hasStats
       ? '<span class="ls-tag ls-tag-logged">🎥 Logged</span>'
       : (lockedNf ? '<span class="ls-tag ls-tag-locked-nf">🔒 Not filmed</span>' : '<span class="ls-tag ls-tag-notfilmed">No stats · Not filmed</span>');
     return `<div class="ls-game-card ${cls}" onclick="lsPickGame('${g.id}')">
@@ -6058,6 +6090,16 @@ function lsPickGame(gameId) {
     lsLiveStats[name] = live;
   });
 
+  // 📝 restore the unsaved draft of this game, if any
+  const dr = lsDraftAll()[gameId];
+  lsDraftRestored = false;
+  if (dr && dr.stats) {
+    Object.keys(lsLiveStats).forEach(n => { if (dr.stats[n]) Object.assign(lsLiveStats[n], dr.stats[n]); });
+    lsEvents = Array.isArray(dr.events) ? dr.events : lsEvents;
+    lsUndoStack = (dr.undo || []).map(u => ({ name:u.name, field:u.field, ev: lsEvents.find(e => e.id === u.evId) || null })).filter(u => lsLiveStats[u.name]);
+    if (!lsTimer.running && !lsTimer.acc) lsTimer.acc = dr.acc || 0;
+    lsIsLocked = false; lsDraftRestored = true;
+  }
   renderLogStatsEntry();
   navigateTo('log-stats-entry');
 }
@@ -6067,7 +6109,7 @@ function renderLogStatsEntry() {
   const g = lsCurrentGame;
   if (!g) return;
   const hasStats = lsHasStats(g.id);
-  const st = lsIsLocked ? (hasStats ? '🔒 view only' : '🔒 not filmed') : (hasStats ? '🔓 editing' : 'no stats yet');
+  const st = lsIsLocked ? (hasStats ? '🔒 view only' : '🔒 not filmed') : lsDraftRestored ? '📝 draft' : (hasStats ? '🔓 editing' : 'no stats yet');
   document.getElementById('ls-info-game').textContent = '#' + g.id + ' · ' + g.date;
   document.getElementById('ls-info-state').textContent = st;
   const lb = document.getElementById('ls-lock-btn');
@@ -6162,10 +6204,22 @@ function lsTimerRender() {
   if (el) { el.textContent = txt; el.style.color = lsTimer.running ? 'var(--scp-green)' : (lsTimerStarted() ? 'var(--amber)' : 'var(--dim)'); }
   if (mini) mini.textContent = lsTimerStarted() ? '⏱ ' + txt + (lsTimer.running ? '' : ' ⏸') : '';
   if (btn) { btn.textContent = lsTimer.running ? '⏸' : '▶'; btn.classList.toggle('active', lsTimer.running); }
+  if (lsTimer.running && Date.now() - lsDraftLast > 5000) lsDraftSave();
   const ctr = document.getElementById('ls-timer-ctrls');
   if (ctr) ctr.style.visibility = lsIsLocked ? 'hidden' : 'visible';
 }
-function lsTimerToggle() { lsTimer.running ? lsTimerPause() : lsTimerStart(); }
+function lsTimerToggle() {
+  if (lsTimer.running) { lsTimerPause(); return; }
+  if (lsIsLocked) return;
+  if (!lsTimerStarted()) {   // first start: choose where the clock starts (e.g. you already watched up to 20:00)
+    const v = prompt('Start the clock at (mm:ss)', '00:00');
+    if (v == null) return;
+    const m = String(v).trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/);
+    if (!m) { alert('Use the format mm:ss, e.g. 20:00'); return; }
+    lsTimer.acc = parseInt(m[1],10)*60 + (m[2] ? parseInt(m[2],10) : 0);
+  }
+  lsTimerStart();
+}
 function lsTimerStart() {
   if (lsIsLocked || lsTimer.running) return;
   lsTimer.running = true; lsTimer.startedAt = Date.now();
@@ -6173,15 +6227,21 @@ function lsTimerStart() {
   lsTimerRender();
 }
 function lsTimerPause() {
+  const was = lsTimer.running;
   if (lsTimer.running) { lsTimer.acc = lsTimerElapsed(); lsTimer.running = false; }
   clearInterval(lsTimer.iv); lsTimer.iv = null;
   lsTimerRender();
+  if (was) lsDraftSave();
 }
 function lsTimerReset() {
-  if (lsTimerStarted() && !confirm('Reset the clock to 00:00? Minutes already recorded stay as they are.')) return;
+  if (lsIsLocked) return;
+  if (!confirm('Reset everything for this game?\n\n• Clock back to 00:00\n• All stats counted here back to 0\n\nStats already saved only change if you press Confirm.')) return;
   clearInterval(lsTimer.iv);
   lsTimer.running = false; lsTimer.acc = 0; lsTimer.startedAt = 0; lsTimer.iv = null;
-  lsTimerRender();
+  Object.values(lsLiveStats).forEach(v => Object.keys(v).forEach(k => v[k] = 0));
+  lsEvents = []; lsUndoStack = [];
+  lsDraftClear(lsCurrentGame.id); lsDraftRestored = false;
+  renderLogStatsEntry();
 }
 // Tap the clock to set it (e.g. to continue a replay you paused on another day)
 function lsTimerSet() {
@@ -6194,7 +6254,7 @@ function lsTimerSet() {
   const wasRunning = lsTimer.running;
   lsTimer.acc = sec; lsTimer.startedAt = Date.now();
   if (!wasRunning) lsTimer.running = false;
-  lsTimerRender();
+  lsTimerRender(); lsDraftSave();
 }
 
 // 🔒 one button: lock as not filmed / unlock
@@ -6391,6 +6451,7 @@ function lsTapCount(name, field) {
   }
   lsEvents.push(ev);
   lsUndoStack.push({name, field, ev});
+  lsDraftSave();
   const el = lsRefreshCell(name, field);
   if (el) { el.classList.add('just-tapped'); setTimeout(()=>el.classList.remove('just-tapped'), 150); }
   lsUpdateUndoBtn();
@@ -6402,6 +6463,7 @@ function lsUndoLast() {
   const {name, field, ev} = lsUndoStack.pop();
   lsLiveStats[name][field] = Math.max(0, (lsLiveStats[name][field]||0)-1);
   if (ev) { const k = lsEvents.indexOf(ev); if (k >= 0) lsEvents.splice(k, 1); }
+  lsDraftSave();
   lsRefreshCell(name, field);
   lsUpdateUndoBtn();
   lsUpdateLiveScore();
@@ -6461,6 +6523,7 @@ function lsAskLockNf() {
 function lsConfirmLockNf() {
   closeAppModal();
   lsCurrentGame.notFilmedLocked = true;
+  lsDraftClear(lsCurrentGame.id);
   lsIsLocked = true;
   saveState();
   goHome();
@@ -6482,6 +6545,7 @@ function lsSaveStats() {
   });
   lsCurrentGame.events = lsEvents.slice();
   lsTimerPause();
+  lsDraftClear(gameId); lsDraftRestored = false;
   lsCurrentGame.notFilmedLocked = false;
   refreshAll();
   goHome();
