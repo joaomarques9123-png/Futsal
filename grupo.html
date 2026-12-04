@@ -124,6 +124,15 @@ body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-se
 .ls-count-btn.disabled { opacity: 0.5; pointer-events: none; }
 .ls-count-btn.just-tapped { background: #dcefe3; }
 .rec-game-row { cursor:pointer; border-radius:6px; }
+.ea-team { border-bottom:1px solid var(--border); }
+.ea-team summary { list-style:none; display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:center; padding:8px 0; cursor:pointer; }
+.ea-team summary::-webkit-details-marker { display:none; }
+.ea-rk { font-size:10px; color:var(--dim); text-align:right; }
+.ea-tn { font-size:13px; } .ea-sub { display:block; font-size:10px; color:var(--muted); }
+.ea-res { font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px; } .ea-res.w { background:#d9f0e1; color:#0a6b35; } .ea-res.l { background:#fbe0e0; color:#b3261e; }
+.ea-val { font-family:'Barlow Condensed',sans-serif; font-size:19px; font-weight:800; color:var(--scp-green); }
+.ea-team[open] summary .ea-val::after { content:' ▴'; font-size:11px; color:var(--dim); } .ea-team:not([open]) summary .ea-val::after { content:' ▾'; font-size:11px; color:var(--dim); }
+.ea-body { padding:0 0 10px 30px; } .ea-pl { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; border-bottom:1px dashed var(--border); }
 .rec-game-row:active { background:var(--surface2); }
 #tab-log-stats-entry.page { padding: 8px 10px 0; }
 .ls-top { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
@@ -800,7 +809,7 @@ select.st-in { width: auto; }
 <div id="tab-home" class="page active" style="padding:0 0 24px">
   <div id="home-top-bar">
     <div class="home-title">FUTEBOL <span id="br-title-year">2026</span></div>
-    <div style="text-align:right"><select id="br-year" class="rk-sel" onchange="brSetYear(this.value)" style="font-weight:700"></select><div id="br-updated" style="font-size:10px;color:var(--dim);margin-top:3px"></div></div>
+    <div style="text-align:right"><select id="br-year" class="rk-sel" onchange="brSetYear(this.value)" style="font-weight:700"></select><div id="br-updated" style="font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap"></div></div>
   </div>
 
   <div class="home-grid">
@@ -1317,6 +1326,11 @@ select.st-in { width: auto; }
      TAB — ELO HISTORY
 ════════════════════════════════ -->
 <div id="tab-elo-history" class="page">
+  <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800">ELO Analysis</div>
+  <div id="ea-sub" style="font-size:13px;color:var(--muted);margin-bottom:14px">—</div>
+  <div id="ea-grid" class="home-grid" style="align-items:start;padding:0"></div>
+</div>
+<div id="tab-elo-player" class="page">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
     <div>
       <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800">ELO History</div>
@@ -1417,6 +1431,7 @@ select.st-in { width: auto; }
 <div id="tab-settings-data" class="page">
   <div class="card st-list">
     <div class="st-row st-link" onclick="exportJsonBackup()"><span>⬇ Export backup</span><span class="st-v">›</span></div>
+    <div class="st-row st-link" onclick="exportShareApps()"><span>📤 <b>Export group + brother</b> (data_grupo.json + data.json)</span><span class="st-v">›</span></div>
     <div class="st-row st-link" onclick="exportGroupData()"><span>📤 Export group data (data_grupo.json)</span><span class="st-v">›</span></div>
     <div class="st-row st-link" onclick="exportBrotherData()"><span>📤 Export brother data (data.json)</span><span class="st-v">›</span></div>
     <div class="st-row st-link" onclick="document.getElementById('json-import-input').click()"><span>⬆ Import backup</span><span class="st-v">›</span></div>
@@ -2055,7 +2070,7 @@ function refreshAll() {
   populateMobileDropdowns();
   renderPlayersManage();
   renderPaymentsPage();
-  renderEloHistory();
+  renderEloHistory(); renderEloAnalysis();
   renderMotmHistory();
   renderHomeWidgets();
   renderSettingsTab();
@@ -2196,7 +2211,8 @@ const PAGE_TITLES = {
   winrate:          'Win Rate',
   goalstats:        'Goal Stats',
   'player-stats':   'Player Stats',
-  'elo-history':    'ELO History',
+  'elo-history':    'ELO Analysis',
+  'elo-player':     'ELO History',
   compare:          'Year Comparison',
   combinations:     'Team Combinations',
   settings:         'Settings',
@@ -2224,7 +2240,7 @@ const PAGE_TITLES = {
 let navStack = ['home'];
 
 function showPage(id) {
-  if (BROTHER_MODE && ['elo-history','motm-history','best-goals','upload','builder','payments','players-manage','settings','settings-general','settings-data','settings-rules','settings-seasons','settings-ruletest','log-menu','log-stats-pick','log-stats-entry','add-minutes','add-minutes-edit'].includes(id)) id = 'home';
+  if (BROTHER_MODE && ['elo-history','elo-player','motm-history','best-goals','upload','builder','payments','players-manage','settings','settings-general','settings-data','settings-rules','settings-seasons','settings-ruletest','log-menu','log-stats-pick','log-stats-entry','add-minutes','add-minutes-edit'].includes(id)) id = 'home';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const el = document.getElementById('tab-' + id);
   if (el) { el.classList.add('active'); } else { id = 'home'; document.getElementById('tab-home')?.classList.add('active'); }
@@ -2241,6 +2257,8 @@ function showPage(id) {
   }
   if (id === 'settings' || id === 'settings-general' || id === 'settings-data') renderSettingsTab();
   if (id === 'settings-rules') renderRulesPage();
+  if (id === 'elo-history') renderEloAnalysis();
+  if (id === 'elo-player') renderEloHistory();
   if (id === 'settings-seasons') renderSeasonsPage();
   if (id === 'settings-ruletest') { RT = null; renderRuleTest(); }
   if (id === 'home') renderHomeWidgets();
@@ -6757,6 +6775,95 @@ function svgEloChart(initialElo, rows) {
   </svg>`;
 }
 
+// ══════════════════════════════════════════
+// ELO ANALYSIS — widgets: ELO history · biggest movers · teams by ELO · biggest clashes
+// ══════════════════════════════════════════
+let EA_TEAM_SORT = 'desc';
+function eaAvg(arr) { return arr && arr.length ? arr.reduce((t,e) => t + (e.elo||0), 0) / arr.length : null; }
+function eaGames() { return GAMES.filter(g => (g.teamAelo||[]).length && (g.teamBelo||[]).length); }
+function eaOpenPlayer(name) {
+  closeAppModal();
+  navigateTo('elo-player');
+  const sel = document.getElementById('eh-player-select');
+  if (sel) { if (![...sel.options].some(o => o.value === name)) { eloHistory30pct = false; const b = document.getElementById('eh-30pct-btn'); if (b) b.classList.remove('active'); renderEloHistory(); } sel.value = name; renderEloHistory(); }
+}
+function eaOpenGame(id) { closeAppModal(); openGameDetail(id); }
+function eaQ(v) { return JSON.stringify(v).replace(/"/g, '&quot;'); }
+let EA_TRAJ = {};
+function eaTraj(name) { if (!name || name.startsWith('Outro')) return null; if (!EA_TRAJ[name]) EA_TRAJ[name] = getPlayerEloTrajectory(name).rows; return EA_TRAJ[name]; }
+function eaTeams() {
+  const out = [];
+  eaGames().forEach(g => ['A','B'].forEach(t => {
+    const arr = t === 'A' ? g.teamAelo : g.teamBelo;
+    // stored e.elo is the team's ELO; each player's own ELO before this game comes from his trajectory
+    const pl = arr.map(e => { const tr = eaTraj(e.name); const r = tr && tr.find(x => x.gameId === g.id); return { name: e.name, elo: r ? r.before : e.elo }; });
+    out.push({ g, t, avg: eaAvg(arr), won: g.winner === t, players: pl.sort((a,b) => (b.elo||0) - (a.elo||0)) });
+  }));
+  return out;
+}
+function eaTeamsList(order) {
+  const list = eaTeams().sort((a,b) => order === 'asc' ? a.avg - b.avg : b.avg - a.avg);
+  return list.map((x,i) => `<details class="ea-team">
+      <summary><span class="ea-rk">${i+1}</span>
+        <span class="ea-tn"><b>Team ${x.t}</b> <span class="ea-res ${x.won?'w':'l'}">${x.won?'W':'L'}</span><span class="ea-sub">#${x.g.id} · ${x.g.date}</span></span>
+        <span class="ea-val">${Math.round(x.avg)}</span></summary>
+      <div class="ea-body">${x.players.map(e => `<div class="ea-pl"><span>${e.name}</span><span>${Math.round(e.elo)}</span></div>`).join('')}
+        <button class="btn" style="width:100%;margin-top:8px;padding:7px" onclick="eaOpenGame(${eaQ(x.g.id)})">Open game ›</button></div>
+    </details>`).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No games with ELO yet</div>';
+}
+function renderEloAnalysis() {
+  const grid = document.getElementById('ea-grid'); if (!grid) return;
+  EA_TRAJ = {};
+  window._categorySeq = window._categorySeq || 0; window._categoryBodies = window._categoryBodies || {};
+  const games = eaGames();
+  const sub = document.getElementById('ea-sub');
+  if (sub) sub.textContent = games.length ? `${SELECTED_YEAR} · ${games.length} games with ELO` : `${SELECTED_YEAR} · no ELO games this season`;
+  const line = (name, val, s2, color) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span><span style="font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:800;color:${color||'var(--scp-green)'};flex-shrink:0">${val}</span></div>${s2?`<div style="font-size:10px;color:var(--muted);margin-top:2px">${s2}</div>`:''}`;
+  const sgn = v => (v >= 0 ? '+' : '') + Math.round(v);
+  // 1 — ELO history (per player chart)
+  const t1 = `<div class="home-card home-widget-compact" onclick="navigateTo('elo-player')">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><span style="font-size:15px">📉</span><span style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)">ELO History</span></div>
+      <div style="font-size:12px;color:var(--muted)">Chart and game-by-game ELO of each player ›</div></div>`;
+  // 2 — biggest movers this season
+  const mv = {};
+  games.forEach(g => [...g.teamAelo, ...g.teamBelo].forEach(e => {
+    if (!e.name || e.name.startsWith('Outro')) return;
+    if (!mv[e.name]) mv[e.name] = { name:e.name, d:0, n:0 };
+    mv[e.name].d += (e.adj||0); mv[e.name].n++;
+  }));
+  const mvArr = Object.values(mv).map(m => Object.assign(m, { elo: (ALL_PLAYERS.find(p => p.name === m.name)||{}).elo }));
+  const up = [...mvArr].sort((a,b) => b.d - a.d), down = [...mvArr].sort((a,b) => a.d - b.d);
+  const mx = Math.max(1, ...mvArr.map(m => Math.abs(m.d)));
+  const mvRow = m => `<div class="rec-game-row" data-player="${m.name.replace(/"/g,'&quot;')}" onclick="eaOpenPlayer(${eaQ(m.name)})" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="font-weight:500">${m.name}</span>
+      <span style="font-weight:700;color:${m.d>=0?'var(--scp-green)':'var(--red)'}">${sgn(m.d)} <span style="color:var(--dim);font-weight:500">· now ${Math.round(m.elo||0)} · ${m.n}g ›</span></span></div>
+      <div style="height:6px;background:var(--surface2);border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.round(Math.abs(m.d)/mx*100)}%;background:${m.d>=0?'var(--scp-green)':'var(--red)'};border-radius:99px"></div></div></div>`;
+  const t2 = categoryTile('📈', 'Biggest movers', [
+    { tabLabel:'⬆ Up', previewHtml: up[0] ? line(up[0].name, sgn(up[0].d), down[0] ? `⬇ ${down[0].name} ${sgn(down[0].d)}` : '') : '', body: up.filter(m => m.d > 0).map(mvRow).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">Nobody went up</div>' },
+    { tabLabel:'⬇ Down', previewHtml:'', body: down.filter(m => m.d < 0).map(mvRow).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">Nobody went down</div>' }
+  ]);
+  // 3 — all teams by ELO
+  const teams = eaTeams().sort((a,b) => b.avg - a.avg);
+  const t3 = categoryTile('👥', 'Teams by ELO', [
+    { tabLabel:'⬆ Highest', previewHtml: teams[0] ? line('Team ' + teams[0].t + ' · #' + teams[0].g.id, Math.round(teams[0].avg), teams[0].g.date + ' · ' + (teams[0].won ? 'won' : 'lost')) : '', body: eaTeamsList('desc') },
+    { tabLabel:'⬇ Lowest', previewHtml:'', body: eaTeamsList('asc') }
+  ]);
+  // 4 — biggest clashes (both teams strongest) & most uneven
+  const cl = games.map(g => { const a = eaAvg(g.teamAelo), b = eaAvg(g.teamBelo); return { g, a, b, tot: (a + b) / 2, diff: Math.abs(a - b) }; });
+  const clRow = (x, i, val) => `<div class="rec-game-row" onclick="eaOpenGame(${eaQ(x.g.id)})" style="display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:10px;color:var(--dim);text-align:right">${i+1}</span>
+      <div><div style="font-size:13px;font-weight:600">A ${Math.round(x.a)} <span style="color:var(--dim)">vs</span> B ${Math.round(x.b)} <span style="font-size:11px;color:var(--muted);font-weight:500">· ${x.g.winner} won</span></div>
+        <div style="font-size:10px;color:var(--muted)">#${x.g.id} · ${x.g.date}</div></div>
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;color:var(--scp-green)">${val} <span style="color:var(--dim);font-size:12px">›</span></span></div>`;
+  const byTot = [...cl].sort((a,b) => b.tot - a.tot), byClose = [...cl].sort((a,b) => a.diff - b.diff), byUneven = [...cl].sort((a,b) => b.diff - a.diff);
+  const t4 = categoryTile('⚔️', 'Biggest clashes', [
+    { tabLabel:'Highest ELO', previewHtml: byTot[0] ? line('#' + byTot[0].g.id + ' · ' + byTot[0].g.date, Math.round(byTot[0].tot), `A ${Math.round(byTot[0].a)} vs B ${Math.round(byTot[0].b)}`) : '', body: byTot.map((x,i) => clRow(x, i, Math.round(x.tot))).join('') + '<div style="font-size:10px;color:var(--dim);margin-top:8px">Average ELO of the 10 players</div>' },
+    { tabLabel:'Most even', previewHtml:'', body: byClose.map((x,i) => clRow(x, i, 'Δ' + Math.round(x.diff))).join('') },
+    { tabLabel:'Most uneven', previewHtml:'', body: byUneven.map((x,i) => clRow(x, i, 'Δ' + Math.round(x.diff))).join('') }
+  ]);
+  grid.innerHTML = t1 + t2 + t3 + t4;
+}
+
 let eloHistory30pct = false;
 function toggleEloHistory30pct(btn) {
   eloHistory30pct = !eloHistory30pct;
@@ -7534,7 +7641,7 @@ function exportJsonBackup() {
 // Data for the read-only app shared with the group — no ELO, probabilities, payments or comments
 // Full data for the read-only "brother" app: everything except payments
 // Data for the group app: no payments, no ELO numbers, no MOTM formula, no best goals
-function exportGroupData() {
+function groupDataJson() {
   const strip = arr => JSON.parse(JSON.stringify(arr)).map(g => {
     delete g.eloAdjust;
     ['teamAelo','teamBelo'].forEach(k => { if (Array.isArray(g[k])) g[k] = g[k].map(e => ({ name: e.name, elo: 0, adj: 0 })); });
@@ -7549,23 +7656,34 @@ function exportGroupData() {
     ALL_PLAYERS: players, GAMES_ALL_YEARS: games, GOAL_STATS, GAMES_2025: strip(GAMES_2025),
     TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, RULE_DEFAULTS, SEASON_RULES, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS
   };
-  const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
-  const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'data_grupo.json';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return JSON.stringify(data);
 }
-function exportBrotherData() {
+function exportGroupData() { downloadText(groupDataJson(), 'data_grupo.json'); }
+function brotherDataJson() {
   const data = {
     brother: true, version: 1, exportedAt: new Date().toISOString(),
     ALL_PLAYERS, GAMES_ALL_YEARS, GOAL_STATS, GAMES_2025,
     TOLERANCE, K_FACTOR, ELIGIBILITY_PCT, ELIGIBILITY_MODE, ELIGIBILITY_TOP_PCT, RULE_DEFAULTS, SEASON_RULES, STAR_GOLD_ELO, STAR_SILVER_ELO, SELECTED_YEAR, STAT_DEFS, MOTM_FORMULA, BEST_GOALS
   };
-  const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+  return JSON.stringify(data);
+}
+function exportBrotherData() { downloadText(brotherDataJson(), 'data.json'); }
+function downloadText(txt, name) {
+  const blob = new Blob([txt], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'data.json';
+  a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+// 📤 Both shared apps at once: data.json (brother) + data_grupo.json (group), same update time
+async function exportShareApps() {
+  const b = brotherDataJson(), g = groupDataJson();
+  try {
+    const files = [new File([b], 'data.json', {type:'application/json'}), new File([g], 'data_grupo.json', {type:'application/json'})];
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: 'Futebol data' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  downloadText(b, 'data.json');
+  setTimeout(() => downloadText(g, 'data_grupo.json'), 700);
 }
 
 function importJsonBackup(file) {
@@ -8666,7 +8784,7 @@ async function brotherBoot() {
   GAMES.forEach(g => [...g.teamA, ...g.teamB].forEach(p => { streakSelected.add(p); duoTabSelected.add(p); }));
   refreshAll();
   brRenderYear();
-  try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (d.exportedAt) document.getElementById('br-updated').textContent = 'Updated ' + new Date(d.exportedAt).toLocaleDateString('pt-PT') + note; } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (d.exportedAt) { const dt = new Date(d.exportedAt); document.getElementById('br-updated').innerHTML = '🔄 Updated <b>' + dt.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) + ' · ' + dt.toLocaleTimeString('pt-PT', {hour:'2-digit', minute:'2-digit'}) + '</b>' + note; } } catch (e) {}
   goHome();
 }
 if (BROTHER_MODE) { brotherBoot(); } else
