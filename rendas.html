@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,7 +36,9 @@
     }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html{background:var(--bg);}
+  html{background:var(--bg);touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  body{touch-action:manipulation;}
+  input,select,textarea{font-size:16px;}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);
     font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased;}
   #app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 36px);}
@@ -80,6 +82,12 @@
   .w .wt .go{margin-left:auto;color:var(--faint);font-size:16px;font-weight:600;}
   .w .wv{font-size:22px;font-weight:800;margin-top:6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .w .ws{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .w.tile{height:132px;display:flex;flex-direction:column;}
+  .w.tile .wb{margin-top:auto;min-width:0;}
+  .w.tile .wv.big-plus{font-size:34px;line-height:1;margin-top:8px;}
+  .w.tile .wv.small-v{font-size:17px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .mini{display:flex;align-items:flex-end;gap:5px;height:44px;margin-bottom:6px;}
+  .mini > div{flex:1;border-radius:4px;}
   .qa{background:var(--card);border-radius:16px;padding:12px 6px;box-shadow:var(--shadow);text-align:center;border:none;width:100%;}
   .qa .qi{font-size:20px;line-height:1;}
   .qa .ql{font-size:12px;font-weight:800;margin-top:6px;}
@@ -423,10 +431,9 @@ function pageHead(title, sub, parent, addFn){
 }
 
 /* ===================== INÍCIO (widgets) ===================== */
-function setAnoHome(a){ UI.ano = a; render(); }
 function renderHome(){
   const ano = UI.ano;
-  const t = totalsFor(null, ano || null);
+  const t = totalsFor(null, ano);
   const margem = t.rendimentos>0 ? t.resultado/t.rendimentos : 0;
   const casas = casasOrd();
   const ocupadas = casas.filter(c=>{ const e=casaAtual(c); return e && !e.vaga; });
@@ -434,113 +441,46 @@ function renderHome(){
   const vagas = casas.length - ocupadas.length;
 
   const ym = hoje().slice(0,7);
-  const er = estadoRendasMes(ym);
-  const esperadas = er.filter(x=>!x.vaga);
+  const esperadas = estadoRendasMes(ym).filter(x=>!x.vaga);
   const recebidas = esperadas.filter(x=>x.rec.length);
+  const pctRec = esperadas.length ? recebidas.length/esperadas.length : 0;
 
-  const movsAno = DB.movimentos.filter(m=>!ano || m.data.slice(0,4)===ano).sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
+  const movsAno = DB.movimentos.filter(m=>m.data.slice(0,4)===ano).sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
   const ultimo = movsAno[0];
+  const topDesp = Object.entries(t.porCategoria).filter(([k])=>CATEGORIAS.Despesa.includes(k)).sort((a,b)=>b[1]-a[1])[0];
 
-  const despCats = Object.entries(t.porCategoria).filter(([k])=>CATEGORIAS.Despesa.includes(k)).sort((a,b)=>b[1]-a[1]);
-  const topDesp = despCats[0];
-
-  const ys = years();
+  const ys = years().slice(-5);
   const resAnos = ys.map(y=>totalsFor(null,y).resultado);
   const maxRes = Math.max(1,...resAnos.map(Math.abs));
 
-  const agendadas = [];
-  casas.forEach(c=>c.historico.forEach(h=>{ if(h.data > hoje()) agendadas.push({c,h}); }));
-  agendadas.sort((a,b)=>a.h.data.localeCompare(b.h.data));
-
-  const anoLbl = ano || 'Todos os anos';
-  const d = new Date();
-  let dataExt = d.toLocaleDateString('pt-PT',{weekday:'long', day:'numeric', month:'long'});
+  let dataExt = new Date().toLocaleDateString('pt-PT',{weekday:'long', day:'numeric', month:'long'});
   dataExt = dataExt.charAt(0).toUpperCase() + dataExt.slice(1);
 
-  let h = `<div class="home-head"><div><div class="app-title">Gestão de Rendas</div><div class="app-sub">${dataExt}</div></div></div>`;
-
-  h += `<div class="chips">` + anosChips().slice().reverse().map(y=>`<button class="chip ${ano===y?'on':''}" onclick="setAnoHome('${y}')">${y}</button>`).join('')
-     + `<button class="chip ${!ano?'on':''}" onclick="setAnoHome('')">Tudo</button></div>`;
-
-  h += `<div class="hero tap" onclick="go('analise${ano?'?ano='+ano:''}')">
-    <div class="hl">Resultado · ${anoLbl}</div>
-    <div class="hv">${fmt(t.resultado)}</div>
-    <div class="hrow">
-      <div class="hbox"><div class="a">Rendimentos</div><div class="b">${fmt0(t.rendimentos)}</div></div>
-      <div class="hbox"><div class="a">Despesas</div><div class="b">${fmt0(t.despesas)}</div></div>
-      <div class="hbox"><div class="a">Margem</div><div class="b">${t.rendimentos>0?pct1(margem):'—'}</div></div>
-    </div>
-  </div>`;
-
-  h += `<div class="grid3" style="margin-bottom:10px;">
-    <button class="qa tap" onclick="openMovSheet(null,{tipo:'Rendimento'})"><div class="qi">💶</div><div class="ql c-green">+ Rendimento</div></button>
-    <button class="qa tap" onclick="openMovSheet(null,{tipo:'Despesa'})"><div class="qi">🧾</div><div class="ql c-orange">+ Despesa</div></button>
-    <button class="qa tap" onclick="openCasaSheet(null)"><div class="qi">🏠</div><div class="ql">+ Casa</div></button>
-  </div>`;
-
-  h += `<div class="grid">`;
-
-  // Rendas do mês
-  h += `<div class="w span2 tap" onclick="UI.rendasMes='${ym}';go('rendas')">
-    <div class="wt"><span class="ic">🔑</span>Rendas de ${MESES[parseInt(ym.slice(5))-1]}<span class="go">›</span></div>
-    <div style="display:flex;align-items:baseline;gap:8px;">
-      <div class="wv ${recebidas.length===esperadas.length && esperadas.length?'c-green':''}">${recebidas.length}/${esperadas.length}</div>
-      <div class="ws">${recebidas.length===esperadas.length && esperadas.length ? 'todas registadas' : 'registadas este mês'}</div>
-    </div>
-    <div class="dots">${er.map(x=>`<span class="${x.vaga?'vg':(x.rec.length?'ok':'')}" title="${esc(casaCurta(x.c))}">${x.c.id}</span>`).join('')}</div>
-  </div>`;
-
-  h += `<div class="w tap" onclick="go('casas')">
-    <div class="wt"><span class="ic">🏠</span>Casas<span class="go">›</span></div>
-    <div class="wv">${casas.length}</div>
-    <div class="ws">${ocupadas.length} ocupadas${vagas?` · <b class="c-orange">${vagas} vaga${vagas>1?'s':''}</b>`:''}</div>
-  </div>`;
-
-  h += `<div class="w tap" onclick="go('casas')">
-    <div class="wt"><span class="ic">📅</span>Renda/mês</div>
-    <div class="wv c-blue">${fmt0(rendaMensal)}</div>
-    <div class="ws">${fmt0(rendaMensal*12)} / ano</div>
-  </div>`;
-
-  h += `<div class="w tap" onclick="UI.mov.ano='${ano}';UI.mov.limit=80;go('movimentos')">
-    <div class="wt"><span class="ic">↕️</span>Movimentos<span class="go">›</span></div>
-    <div class="wv">${movsAno.length}</div>
-    <div class="ws">${ultimo ? 'último ' + fmtData(ultimo.data) : 'sem movimentos'}</div>
-  </div>`;
-
-  h += `<div class="w tap" onclick="go('analise${ano?'?ano='+ano:''}')">
-    <div class="wt"><span class="ic">📊</span>Análise<span class="go">›</span></div>
-    <div class="wv c-orange" style="font-size:18px;">${topDesp ? esc(topDesp[0]) : '—'}</div>
-    <div class="ws">${topDesp ? 'maior despesa · ' + fmt0(topDesp[1]) : 'sem despesas'}</div>
-  </div>`;
-
-  // Resumo geral com mini gráfico
-  h += `<div class="w span2 tap" onclick="go('resumo')">
-    <div class="wt"><span class="ic">🗂️</span>Resumo geral<span class="go">›</span></div>
-    <div style="display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px;">
-      ${ys.map((y,i)=>{ const v=resAnos[i]; const hh=Math.max(4,Math.abs(v)/maxRes*48);
-        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
-          <div style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:2px;">${fmtK(v)}</div>
-          <div style="width:100%;max-width:34px;height:${hh}px;border-radius:6px;background:${v>=0?'var(--accent)':'var(--orange)'};opacity:${y===ano?1:.55};"></div></div>`; }).join('')}
-    </div>
-    <div style="display:flex;gap:6px;margin-top:4px;">${ys.map(y=>`<div style="flex:1;text-align:center;font-size:10.5px;color:var(--muted);font-weight:700;">${y}</div>`).join('')}</div>
-  </div>`;
-
-  if(agendadas.length){
-    h += `<div class="w span2">
-      <div class="wt"><span class="ic">⏭️</span>Alterações agendadas</div>
-      ${agendadas.slice(0,4).map(a=>`<div class="tap" onclick="go('casa/${a.c.id}')" style="display:flex;gap:10px;align-items:center;padding:8px 0 2px;">
-        <span class="pill futuro">${fmtData(a.h.data)}</span>
-        <span style="flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(casaCurta(a.c))}</span>
-        <span style="font-weight:800;font-size:13px;">${a.h.vaga?'Vaga':fmt0(a.h.renda)}</span></div>`).join('')}
+  const tile = (onclick, icon, title, value, sub, vcls, extra) => `<div class="w tile tap" onclick="${onclick}">
+      <div class="wt"><span class="ic">${icon}</span>${title}</div>
+      ${value!=null ? `<div class="wv ${vcls||''}">${value}</div>` : ''}
+      <div class="wb">${extra||''}${sub!=null?`<div class="ws">${sub}</div>`:''}</div>
     </div>`;
-  }
 
-  h += `<div class="w tap span2" onclick="go('definicoes')">
-    <div class="wt"><span class="ic">⚙️</span>Definições e backup<span class="go">›</span></div>
-    <div class="ws" style="margin-top:6px;">Exportar ou importar o backup (JSON)</div>
-  </div>`;
-
+  let h = `<div class="home-head"><div><div class="app-title">Gestão de Rendas</div><div class="app-sub">${dataExt}</div></div>
+    <button class="round tap" onclick="go('definicoes')" aria-label="Definições" style="font-size:19px;">⚙️</button></div>`;
+  h += `<div class="grid">`;
+  h += tile(`go('analise?ano=${ano}')`, '💰', `Resultado ${ano}`, fmt0(t.resultado),
+            `margem ${t.rendimentos>0?pct1(margem):'—'}`, t.resultado>=0?'c-green':'c-orange');
+  h += tile(`UI.rendasMes='${ym}';go('rendas')`, '🔑', `Rendas ${MESES[parseInt(ym.slice(5))-1].slice(0,3)}.`,
+            `${recebidas.length}/${esperadas.length}`, 'registadas este mês', recebidas.length===esperadas.length && esperadas.length ? 'c-green' : '',
+            `<div class="bar" style="margin-bottom:6px;"><div style="width:${pctRec*100}%;background:var(--accent)"></div></div>`);
+  h += tile(`UI.mov={casa:'',ano:'${ano}',tipo:'',limit:80};go('movimentos')`, '↕️', 'Movimentos', movsAno.length,
+            ultimo ? 'último ' + fmtData(ultimo.data) : `sem movimentos em ${ano}`, '',
+            `<div class="ws"><b class="c-green">↑ ${fmt0(t.rendimentos)}</b> · <b class="c-orange">↓ ${fmt0(t.despesas)}</b></div>`);
+  h += tile(`go('casas')`, '🏠', 'Casas', fmt0(rendaMensal) + '<span style="font-size:13px;color:var(--muted);font-weight:700;"> /mês</span>',
+            `${casas.length} casas${vagas?` · <b class="c-orange">${vagas} vaga${vagas>1?'s':''}</b>`:' · todas ocupadas'}`, 'c-blue',
+            `<div class="ws">${fmt0(rendaMensal*12)} / ano</div>`);
+  h += tile(`go('analise?ano=${ano}')`, '📊', 'Análise', topDesp ? esc(topDesp[0]) : '—',
+            topDesp ? 'maior despesa · ' + fmt0(topDesp[1]) : `sem despesas em ${ano}`, 'c-orange small-v');
+  h += tile(`go('resumo')`, '🗂️', 'Resumo geral', null, ys.length ? `${ys[0]}–${ys[ys.length-1]}` : 'sem dados', '',
+            `<div class="mini">${ys.map((y,i)=>{ const v=resAnos[i];
+              return `<div style="height:${Math.max(3,Math.abs(v)/maxRes*100)}%;background:${v>=0?'var(--accent)':'var(--orange)'};opacity:${y===ano?1:.5}"></div>`; }).join('')}</div>`);
   h += `</div>`;
   return h;
 }
@@ -710,7 +650,12 @@ function renderMovimentos(){
   const rend = list.filter(m=>m.tipo==='Rendimento').reduce((s,m)=>s+m.valor,0);
   const desp = list.filter(m=>m.tipo==='Despesa').reduce((s,m)=>s+m.valor,0);
 
-  let h = pageHead('Movimentos', `${list.length} movimento${list.length===1?'':'s'}`, '#', 'openMovSheet(null,{casaId: UI.mov.casa?parseInt(UI.mov.casa):undefined})');
+  let h = pageHead('Movimentos', `${list.length} movimento${list.length===1?'':'s'}`, '#');
+  const cPre = UI.mov.casa ? `,casaId:${parseInt(UI.mov.casa)}` : '';
+  h += `<div class="btns" style="margin:0 0 12px;">
+    <button class="btn tap" onclick="openMovSheet(null,{tipo:'Rendimento'${cPre}})">+ Rendimento</button>
+    <button class="btn tap" style="background:var(--orange)" onclick="openMovSheet(null,{tipo:'Despesa'${cPre}})">+ Despesa</button>
+  </div>`;
   h += `<div class="filters">
     <select onchange="setMovFiltro('casa', this.value)"><option value="">Todas as casas</option>${casasOrd().map(c=>`<option value="${c.id}" ${String(c.id)===f.casa?'selected':''}>${esc(casaCurta(c))}</option>`).join('')}</select>
     <div class="frow">
@@ -1151,6 +1096,12 @@ function svgDonut(data, totalLabel){
     <text x="100" y="95" text-anchor="middle" font-size="11" style="fill:var(--muted)">${totalLabel}</text>
     <text x="100" y="115" text-anchor="middle" font-size="15" font-weight="800" style="fill:var(--text)">${fmt0(total)}</text></svg>`;
 }
+
+/* ===================== SEM ZOOM (iPhone) ===================== */
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev, e=>e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e=>{ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
+let lastTouch = 0;
+document.addEventListener('touchend', e=>{ const n=Date.now(); if(n-lastTouch<300 && !e.target.closest('input,select,textarea')) e.preventDefault(); lastTouch=n; }, {passive:false});
 
 /* ===================== ARRANQUE ===================== */
 render();
