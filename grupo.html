@@ -123,6 +123,32 @@ body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-se
 .ls-count-btn.extra .cb-value { color: #4a7fb5; }
 .ls-count-btn.disabled { opacity: 0.5; pointer-events: none; }
 .ls-count-btn.just-tapped { background: #dcefe3; }
+.rec-game-row { cursor:pointer; border-radius:6px; }
+.rec-game-row:active { background:var(--surface2); }
+#tab-log-stats-entry.page { padding: 8px 10px 0; }
+.ls-top { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+.ls-ib { height:32px; min-width:34px; padding:0 8px; border:1px solid var(--border2); border-radius:8px; background:var(--surface); font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.ls-ib.active { background:var(--scp-green); color:#fff; border-color:var(--scp-green); }
+.ls-ib.ls-wide { font-size:12px; }
+.ls-ib.ls-yt { background:#e10600; border-color:#e10600; color:#fff; font-size:11px; padding:0 7px; }
+.ls-ib.set { border-color:var(--scp-green); color:var(--scp-green); background:#e8f5ec; }
+.ls-ib:disabled { opacity:.35; }
+#ls-clock { font-family:'Barlow Condensed',sans-serif; font-size:21px; font-weight:800; min-width:52px; text-align:center; cursor:pointer; }
+.ls-info { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; font-size:11px; color:var(--dim); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:4px 10px; margin-bottom:6px; }
+.ls-mini-score { font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:900; color:var(--text); }
+.ls-mini-score b { font-size:11px; padding:1px 5px; border-radius:4px; }
+.ls-mini-score b.a { background:#d9f0e1; color:#0a6b35; } .ls-mini-score b.b { background:#dbe9fb; color:#1f5fa8; }
+.ls-team { border-radius:10px; padding:4px 6px 2px; margin-bottom:6px; border-left:4px solid; }
+.ls-team-a { background:#e9f6ee; border-color:#2e9e5b; } .ls-team-b { background:#e8f1fc; border-color:#3b7dd8; }
+.ls-team-h { font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; padding:1px 2px 3px; }
+.ls-team-a .ls-team-h { color:#1d7a45; } .ls-team-b .ls-team-h { color:#2a63b0; }
+#tab-log-stats-entry .ls-player-row { display:flex; align-items:center; gap:6px; padding:3px 4px 3px 8px; margin-bottom:4px; border-radius:8px; }
+#tab-log-stats-entry .ls-p-name { flex:1; min-width:0; margin:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#tab-log-stats-entry .ls-counters-row { gap:4px; flex-shrink:0; }
+#tab-log-stats-entry .ls-count-btn { flex:none; width:50px; height:34px; padding:0; gap:3px; }
+#tab-log-stats-entry .ls-count-btn .cb-icon { font-size:12px; }
+.ls-bottom { position:sticky; bottom:0; display:flex; gap:8px; align-items:center; padding:6px 0 10px; background:var(--bg); }
+.ls-bottom .ls-ib { height:38px; min-width:44px; font-size:18px; }
 
 .icon-btn:active { opacity: 0.6; }
 .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
@@ -756,6 +782,7 @@ select.st-in { width: auto; }
 .tla-time { font-family:'Barlow Condensed',sans-serif; font-size:17px; }
 /* modals stay clear of the iPhone status bar */
 #app-modal, #gd-modal { max-height: calc(100vh - env(safe-area-inset-top,0px) - 60px) !important; top: calc(50% + env(safe-area-inset-top,0px)/2 + 10px) !important; }
+  .rt-table td, .rt-table th { padding:7px 4px; border-bottom:1px solid var(--border); }
 [onclick*="openEditPlayerModal"],[onclick*="openEditGameStats"],[onclick*="setGameYouTube"],[onclick*="openAddPaymentModal"],[onclick*="openEditPaymentModal"],[onclick*="deleteGame"],[onclick*="deletePlayer"],[onclick*="openSaveGameModal"]{display:none!important}
 </style>
 </head>
@@ -896,36 +923,31 @@ select.st-in { width: auto; }
      TAB — LOG STATS (entry)
 ════════════════════════════════ -->
 <div id="tab-log-stats-entry" class="page">
-  <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
-    <div id="ls-timer-ctrls" style="display:flex;align-items:center;gap:6px">
-      <button class="rk-btn" id="ls-timer-btn" onclick="lsTimerToggle()">▶ Start</button>
-      <span id="ls-clock" onclick="lsTimerSet()" title="Tap to set the time" style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;min-width:58px;text-align:center;cursor:pointer">00:00</span>
-      <button class="rk-btn" onclick="lsTimerReset()" title="Reset timer">↺</button>
+  <div class="ls-top">
+    <div id="ls-timer-ctrls" style="display:flex;align-items:center;gap:5px">
+      <button class="ls-ib" id="ls-timer-btn" onclick="lsTimerToggle()" title="Start / pause">▶</button>
+      <span id="ls-clock" onclick="lsTimerSet()" title="Tap to set the time">00:00</span>
+      <button class="ls-ib" onclick="lsTimerReset()" title="Reset everything (clock + stats)">↺</button>
     </div>
-    <button class="duo-min-btn" id="ls-undo-btn" onclick="lsUndoLast()" disabled style="margin-left:auto">↩ Undo last</button>
-  </div>
-  <div id="ls-live-score-bar" style="position:sticky;top:0;z-index:5;background:var(--scp-green);border-radius:var(--radius);padding:10px 16px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:14px">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,0.75)">Team A</div>
-      <div id="ls-scoreA" style="font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;color:#fff;line-height:1">0</div>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
-      <div style="color:rgba(255,255,255,0.5);font-size:20px;line-height:1">–</div>
-      <div id="ls-clock-mini" style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.8)"></div>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,0.75)">Team B</div>
-      <div id="ls-scoreB" style="font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;color:#fff;line-height:1">0</div>
+    <div style="display:flex;align-items:center;gap:5px;margin-left:auto">
+      <button class="ls-ib ls-yt" id="ls-yt-btn" onclick="lsOpenVideo()" title="Open the game video at the clock time">▶︎ YT</button>
+      <button class="ls-ib ls-wide" id="ls-vstart-btn" onclick="lsSetVideoStart()" title="Game start in the video">🎬 —</button>
+      <button class="ls-ib ls-wide" id="ls-end-btn" onclick="lsEndGame()" title="Game ended — save the clock as the final time">🏁</button>
+      <button class="ls-ib" id="ls-lock-btn" onclick="lsLockBtn()" title="Lock / unlock">🔒</button>
     </div>
   </div>
-  <div id="ls-entry-banner"></div>
-  <div style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--scp-green);margin:14px 0 8px">Team A</div>
-  <div id="ls-teamA-rows"></div>
-  <div style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--scp-green);margin:14px 0 8px">Team B</div>
-  <div id="ls-teamB-rows"></div>
-  <div style="display:flex;gap:10px;margin-top:16px">
-    <button class="btn" style="flex:1" onclick="goBack()">Cancel</button>
-    <button class="btn btn-primary" style="flex:1" id="ls-confirm-btn" onclick="lsAttemptConfirm()">Confirm</button>
+  <div class="ls-info">
+    <span id="ls-info-game">—</span>
+    <span class="ls-mini-score"><b class="a">A</b> <span id="ls-scoreA">0</span> – <span id="ls-scoreB">0</span> <b class="b">B</b></span>
+    <span id="ls-info-state" style="text-align:right">—</span>
+  </div>
+  <div id="ls-entry-banner" style="display:none"></div>
+  <div class="ls-team ls-team-a"><div class="ls-team-h">Team A</div><div id="ls-teamA-rows"></div></div>
+  <div class="ls-team ls-team-b"><div class="ls-team-h">Team B</div><div id="ls-teamB-rows"></div></div>
+  <div class="ls-bottom">
+    <button class="ls-ib" id="ls-undo-btn" onclick="lsUndoLast()" disabled title="Undo last">↩</button>
+    <button class="btn" style="flex:1;padding:9px" onclick="goBack()">Cancel</button>
+    <button class="btn btn-primary" style="flex:1;padding:9px" id="ls-confirm-btn" onclick="lsAttemptConfirm()">Confirm</button>
   </div>
 </div>
 
@@ -1379,6 +1401,7 @@ select.st-in { width: auto; }
     <div class="home-card home-shortcut" onclick="navigateTo('settings-data')"><span class="icon">💾</span><span class="label">Data</span></div>
     <div class="home-card home-shortcut" onclick="navigateTo('settings-rules')"><span class="icon">🏆</span><span class="label">Champion rules</span></div>
     <div class="home-card home-shortcut" onclick="navigateTo('settings-seasons')"><span class="icon">📅</span><span class="label">Seasons</span></div>
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-ruletest')"><span class="icon">🧪</span><span class="label">Champion rule test</span></div>
   </div>
 </div>
 <div id="tab-settings-general" class="page">
@@ -1404,6 +1427,7 @@ select.st-in { width: auto; }
 </div>
 <div id="tab-settings-rules" class="page"><div id="rules-body"></div></div>
 <div id="tab-settings-seasons" class="page"><div id="seasons-body"></div></div>
+<div id="tab-settings-ruletest" class="page"><div id="rt-controls"></div><div id="rt-body"></div></div>
 
 <!-- Generic modal used for Save Game / Add-Edit Player / Edit Stats -->
 <!-- Global game-detail modal — lives outside every .page so it can be opened from Home widgets too -->
@@ -1774,7 +1798,7 @@ let K_FACTOR = 20;
 let ELIGIBILITY_MODE = 'games'; // 'games' = % of all games · 'top' = % of the games of the player with most games
 let ELIGIBILITY_TOP_PCT = 50;
 // Champion rules — each season keeps its own copy, so changing next year never touches past champions
-let RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ eligMode:'games', eligPct:35, eligTopPct:50, absence:0.35, excludeOutro:true } };
+let RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ eligMode:'games', eligPct:35, eligTopPct:50, absence:0.35, excludeOutro:true }, pen:{ eligMode:'games', eligPct:35, eligTopPct:50, penalty:0.2, penBase:'top', excludeOutro:false } };
 let SEASON_RULES = {};   // { '2026': { rule:'adj'|'falta', eligMode, eligPct, eligTopPct, absence, excludeOutro } }
 let CUR_RULE = { rule:'adj', excludeOutro:false };
 let STAR_GOLD_ELO = 540;    // ★ gold = star player (ELO above)
@@ -1849,6 +1873,7 @@ function countedGames(games) { return CUR_RULE.excludeOutro ? games.filter(g => 
 // Score used to rank: Adj% (rule 'adj') or "absence counts" % (rule 'falta')
 function ruleScore(w, n, N) {
   if (CUR_RULE.rule === 'falta') { const a = typeof CUR_RULE.absence === 'number' ? CUR_RULE.absence : 0.35; return N ? (w + a * Math.max(0, N - n)) / N * 100 : 0; }
+  if (CUR_RULE.rule === 'pen') { const x = typeof CUR_RULE.penalty === 'number' ? CUR_RULE.penalty : 0.2; return (w + 10) / (n + 20) * 100 - x * Math.max(0, N - n); }
   return (w + 10) / (n + 20) * 100;
 }
 function minGamesFor(games) {
@@ -1892,7 +1917,7 @@ function loadState() {
     GAMES_2025.length = 0; (state.GAMES_2025||[]).forEach(g => GAMES_2025.push(g));
     TOLERANCE = (typeof state.TOLERANCE === 'number') ? state.TOLERANCE : null;
     K_FACTOR = state.K_FACTOR || 20;
-    ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) RULE_DEFAULTS = state.RULE_DEFAULTS; else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
+    ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) Object.keys(state.RULE_DEFAULTS).forEach(k => { RULE_DEFAULTS[k] = (typeof state.RULE_DEFAULTS[k] === 'object') ? Object.assign({}, RULE_DEFAULTS[k], state.RULE_DEFAULTS[k]) : state.RULE_DEFAULTS[k]; }); else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
       SEASON_RULES = (state.SEASON_RULES && typeof state.SEASON_RULES === 'object') ? state.SEASON_RULES : {};
       if (!state.SEASON_RULES) [...new Set((state.GAMES_ALL_YEARS||[]).map(g => g.year))].forEach(y => { SEASON_RULES[String(y)] = { rule:'adj', eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false }; }); STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
     STAT_DEFS = Array.isArray(state.STAT_DEFS) ? state.STAT_DEFS : defaultStatDefs();
@@ -2179,6 +2204,7 @@ const PAGE_TITLES = {
   'settings-data':    'Data',
   'settings-rules':   'Champion Rules',
   'settings-seasons': 'Seasons',
+  'settings-ruletest': 'Rule Test',
   'more-stats':     'More Stats',
   'duos-menu':      'Duos',
   'duo-insights':   'Duo Insights',
@@ -2198,7 +2224,7 @@ const PAGE_TITLES = {
 let navStack = ['home'];
 
 function showPage(id) {
-  if (BROTHER_MODE && ['elo-history','motm-history','best-goals','upload','builder','payments','players-manage','settings','settings-general','settings-data','settings-rules','settings-seasons','log-menu','log-stats-pick','log-stats-entry','add-minutes','add-minutes-edit'].includes(id)) id = 'home';
+  if (BROTHER_MODE && ['elo-history','motm-history','best-goals','upload','builder','payments','players-manage','settings','settings-general','settings-data','settings-rules','settings-seasons','settings-ruletest','log-menu','log-stats-pick','log-stats-entry','add-minutes','add-minutes-edit'].includes(id)) id = 'home';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const el = document.getElementById('tab-' + id);
   if (el) { el.classList.add('active'); } else { id = 'home'; document.getElementById('tab-home')?.classList.add('active'); }
@@ -2216,6 +2242,7 @@ function showPage(id) {
   if (id === 'settings' || id === 'settings-general' || id === 'settings-data') renderSettingsTab();
   if (id === 'settings-rules') renderRulesPage();
   if (id === 'settings-seasons') renderSeasonsPage();
+  if (id === 'settings-ruletest') { RT = null; renderRuleTest(); }
   if (id === 'home') renderHomeWidgets();
   if (id === 'log-stats-pick') renderLogStatsPick();
   if (id === 'stats') { gamesFilter = 1; renderStats(); }
@@ -3145,7 +3172,7 @@ function _renderStats() {
   const elBtn = document.getElementById('ranking-eligible-btn');
   if (elBtn) { elBtn.textContent = '👑'; elBtn.classList.toggle('active', gamesFilter > 0); }
   const minPct = gamesFilter > 0;   // true = eligible players only
-  const th = document.getElementById('rk-score-th'); if (th) th.textContent = CUR_RULE.rule === 'falta' ? 'Pts' : 'Adj%';
+  const th = document.getElementById('rk-score-th'); if (th) th.textContent = CUR_RULE.rule === 'falta' ? 'Pts' : CUR_RULE.rule === 'pen' ? 'Score%' : 'Adj%';
 
   // Year shown here is independent of the global Season setting (defaults to it)
   const ry = rankingYearShown();
@@ -3261,14 +3288,16 @@ function rankingTableFor(games, minPct, forceScore) {
       pm[p].games++; won ? pm[p].w++ : pm[p].l++; pm[p]._res.push(won?'W':'L');
     }));
   });
+  const topN = Math.max(0, ...Object.values(pm).map(p => p.games));
+  const absBase = (CUR_RULE.rule === 'pen' && CUR_RULE.penBase === 'top') ? topN : total;   // absences vs whole season or vs top attendee
   const list = Object.values(pm).map(p => {
     const r = p._res; let c = 0;
     for (let k = r.length-1; k >= 0 && r[k] === r[r.length-1]; k--) c++;
-    const adjExact = Math.min(100, Math.max(0, ruleScore(p.w, p.games, total) + (playerAdj[p.name]||0)));
+    const adjExact = Math.min(100, Math.max(0, ruleScore(p.w, p.games, CUR_RULE.rule === 'pen' ? absBase : total) + (playerAdj[p.name]||0)));
     const adj = Math.round(adjExact);
     const isPts = CUR_RULE.rule === 'falta';
     const pts = isPts ? p.w + (typeof CUR_RULE.absence === 'number' ? CUR_RULE.absence : 0.35) * Math.max(0, total - p.games) : 0;
-    return { isPts, pts, name:p.name, games:p.games, w:p.w, l:p.l, adj, adjExact, streak: r.length ? r[r.length-1]+c : '' };
+    return { isPts, pts, abs: Math.max(0, absBase - p.games), name:p.name, games:p.games, w:p.w, l:p.l, adj, adjExact, streak: r.length ? r[r.length-1]+c : '' };
   }).filter(p => !minPct || p.games >= (minPct === true ? minGamesFor(games) : total * minPct));
   const byWr = !forceScore && statsSortKey === 'wr';
   list.sort((a,b) => (byWr ? (b.w/b.games - a.w/a.games) : (adjX(b) - adjX(a))) || rankTieCmp(a,b));
@@ -3527,6 +3556,7 @@ function renderRecords() {
     '🏅 Most Man of the Match awards': {cat:'motm', tab:'Awards'},
     '🏅 Total MOTM score': {cat:'motm', tab:'Total score'},
     '🏅 Average MOTM score / game': {cat:'motm', tab:'Avg score'},
+    '🏅 Best MOTM performances': {cat:'motm', tab:'Best performances'},
   };
   const CATEGORY_META = {
     streaks:     { icon:'🔥', title:'Streaks & Attendance' },
@@ -3555,12 +3585,13 @@ function renderRecords() {
       <span style="font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--scp-green)">${value}<span style="font-size:11px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400"> ${sub}</span></span>
     </div>`;
   }
-  function barRow(label, val, maxVal, color, sub) {
+  function barRow(label, val, maxVal, color, sub, gameId) {
     const pct = maxVal > 0 ? Math.round(val/maxVal*100) : 0;
-    return `<div style="margin-bottom:10px" data-player="${String(label).replace(/"/g,'&quot;')}">
+    const click = gameId ? ` onclick="openGameDetail(${JSON.stringify(gameId).replace(/"/g,'&quot;')})" class="rec-game-row"` : '';
+    return `<div style="margin-bottom:10px" data-player="${String(label).replace(/"/g,'&quot;')}"${click}>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
         <span style="font-weight:500">${label}</span>
-        <span style="color:${color};font-weight:700">${sub||val}</span>
+        <span style="color:${color};font-weight:700">${sub||val}${gameId ? ' <span style="color:var(--dim)">›</span>' : ''}</span>
       </div>
       <div style="height:6px;background:var(--surface2);border-radius:99px;overflow:hidden">
         <div style="height:100%;width:${Math.min(100,Math.max(0,pct))}%;background:${color};border-radius:99px"></div>
@@ -3735,20 +3766,20 @@ function renderRecords() {
         byGI[0] ? previewLine(byGI[0].name, byGI[0].gi+' G+A') : ''
       ) +
       card('🔥 Most involvement in a single game',
-        byBestGI.map(p=>barRow(p.name, p.maxGIGame||0, maxBGI, 'var(--amber)', `${p.maxGIGame||0} (G+A) · #${bestGameGI[p.name]||'—'}`)).join(''),
+        byBestGI.map(p=>barRow(p.name, p.maxGIGame||0, maxBGI, 'var(--amber)', `${p.maxGIGame||0} (G+A) · #${bestGameGI[p.name]||'—'}`, bestGameGI[p.name])).join(''),
         byBestGI[0] ? previewLine(byBestGI[0].name, (byBestGI[0].maxGIGame||0)+' G+A') : ''
       ) +
       // Row 3
       card('⚽ Most goals in a single game',
-        byBestG.map(p=>barRow(p.name, p.maxGoalsGame||0, maxBG, 'var(--scp-green)', `${p.maxGoalsGame||0} goals · #${bestGameG[p.name]||'—'}`)).join(''),
+        byBestG.map(p=>barRow(p.name, p.maxGoalsGame||0, maxBG, 'var(--scp-green)', `${p.maxGoalsGame||0} goals · #${bestGameG[p.name]||'—'}`, bestGameG[p.name])).join(''),
         byBestG[0] ? previewLine(byBestG[0].name, (byBestG[0].maxGoalsGame||0)+' goals') : ''
       ) +
       card('🎯 Most assists in a single game',
-        byBestA.map(p=>barRow(p.name, p.maxAssGame||0, maxBA, 'var(--scp-gold)', `${p.maxAssGame||0} assists · #${bestGameA[p.name]||'—'}`)).join(''),
+        byBestA.map(p=>barRow(p.name, p.maxAssGame||0, maxBA, 'var(--scp-gold)', `${p.maxAssGame||0} assists · #${bestGameA[p.name]||'—'}`, bestGameA[p.name])).join(''),
         byBestA[0] ? previewLine(byBestA[0].name, (byBestA[0].maxAssGame||0)+' assists') : ''
       ) +
       card('🛡️ Most ball recoveries in a single game',
-        byBestR.map(p=>barRow(p.name, p.maxRecGame||0, maxBR, '#4a7fb5', `${p.maxRecGame||0} recoveries · #${bestGameR[p.name]||'—'}`)).join(''),
+        byBestR.map(p=>barRow(p.name, p.maxRecGame||0, maxBR, '#4a7fb5', `${p.maxRecGame||0} recoveries · #${bestGameR[p.name]||'—'}`, bestGameR[p.name])).join(''),
         byBestR[0] ? previewLine(byBestR[0].name, (byBestR[0].maxRecGame||0)+' recoveries') : ''
       ) +
       card('🔥 Most consecutive games scoring',
@@ -3780,7 +3811,7 @@ function renderRecords() {
       card('🔝 Most goals in a game (both teams)', gamesByTotal.map((g,i)=>{
         const maxT = gamesByTotal[0].total;
         const pct = Math.round(g.total/maxT*100);
-        return `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+        return `<div class="rec-game-row" onclick="openGameDetail(${JSON.stringify(g.gameId).replace(/"/g,'&quot;')})" style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:10px;color:var(--dim);width:16px;text-align:right">${i+1}</span>
           <div>
             <div style="height:5px;background:var(--surface2);border-radius:99px;overflow:hidden">
@@ -3802,7 +3833,7 @@ function renderRecords() {
         const minT = [...gamesByTotal].reverse()[0].total;
         const maxT = gamesByTotal[0].total;
         const pct = Math.round(g.total/maxT*100);
-        return `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+        return `<div class="rec-game-row" onclick="openGameDetail(${JSON.stringify(g.gameId).replace(/"/g,'&quot;')})" style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:10px;color:var(--dim);width:16px;text-align:right">${i+1}</span>
           <div>
             <div style="height:5px;background:var(--surface2);border-radius:99px;overflow:hidden">
@@ -3823,7 +3854,7 @@ function renderRecords() {
       card('💥 Biggest win margin', gamesByDiff.map((g,i)=>{
         const maxD = gamesByDiff[0].diff;
         const pct = Math.round(g.diff/maxD*100);
-        return `<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+        return `<div class="rec-game-row" onclick="openGameDetail(${JSON.stringify(g.gameId).replace(/"/g,'&quot;')})" style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:10px;color:var(--dim);width:16px;text-align:right">${i+1}</span>
           <div>
             <div style="height:5px;background:var(--surface2);border-radius:99px;overflow:hidden">
@@ -3868,7 +3899,7 @@ function renderRecords() {
           topScorerArr[0] ? previewLine(topScorerArr[0].name, topScorerArr[0].count+' game'+(topScorerArr[0].count===1?'':'s')) : ''
         ) +
         card('⚽ Best individual scoring performances',
-          performances.map(p=>barRow(p.player, p.goals, maxPerfGoals, 'var(--scp-green)', `${p.goals} goals · #${p.gameId} · ${p.date}`)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No goals logged yet</div>',
+          performances.map(p=>barRow(p.player, p.goals, maxPerfGoals, 'var(--scp-green)', `${p.goals} goals · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No goals logged yet</div>',
           performances[0] ? previewLine(performances[0].player, performances[0].goals+' goals') : ''
         );
       })() +
@@ -3899,7 +3930,7 @@ function renderRecords() {
           topAssisterArr[0] ? previewLine(topAssisterArr[0].name, topAssisterArr[0].count+' game'+(topAssisterArr[0].count===1?'':'s')) : ''
         ) +
         card('🎯 Best individual assist performances',
-          assistPerformances.map(p=>barRow(p.player, p.assists, maxPerfAssists, 'var(--amber)', `${p.assists} assists · #${p.gameId} · ${p.date}`)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No assists logged yet</div>',
+          assistPerformances.map(p=>barRow(p.player, p.assists, maxPerfAssists, 'var(--amber)', `${p.assists} assists · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No assists logged yet</div>',
           assistPerformances[0] ? previewLine(assistPerformances[0].player, assistPerformances[0].assists+' assists') : ''
         );
       })() +
@@ -3930,7 +3961,7 @@ function renderRecords() {
           topRecovererArr[0] ? previewLine(topRecovererArr[0].name, topRecovererArr[0].count+' game'+(topRecovererArr[0].count===1?'':'s')) : ''
         ) +
         card('🛡️ Best individual recovery performances',
-          recoveryPerformances.map(p=>barRow(p.player, p.recoveries, maxPerfRec, '#4a7fb5', `${p.recoveries} recoveries · #${p.gameId} · ${p.date}`)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No recoveries logged yet</div>',
+          recoveryPerformances.map(p=>barRow(p.player, p.recoveries, maxPerfRec, '#4a7fb5', `${p.recoveries} recoveries · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No recoveries logged yet</div>',
           recoveryPerformances[0] ? previewLine(recoveryPerformances[0].player, recoveryPerformances[0].recoveries+' recoveries') : ''
         );
       })() +
@@ -3958,7 +3989,20 @@ function renderRecords() {
         card('🏅 Average MOTM score / game',
           byAvgScore.map(p=>barRow(p.name, p.avgScore, maxAvg, 'var(--scp-gold)', `${p.avgScore.toFixed(1)}/game · ${p.games}g`)).join('') + '<div style="font-size:10px;color:var(--dim);font-style:italic;margin-top:10px">Use the 30%+ toggle above to hide small sample sizes</div>',
           byAvgScore[0] ? previewLine(byAvgScore[0].name, byAvgScore[0].avgScore.toFixed(1)) : ''
-        );
+        ) +
+        (() => {   // best single-game MOTM scores (like the goals "Best performances")
+          const perfs = [];
+          fGAMES.forEach(g => {
+            const res = computeGameMOTM(g.id); if (!res.length) return;
+            const win = getGameMOTMWinners(g.id).map(r => r.player);
+            res.forEach(r => { if (r.score > 0) perfs.push({ player:r.player, score:r.score, gameId:g.id, date:g.date, motm: win.includes(r.player) }); });
+          });
+          perfs.sort((a,b) => b.score - a.score);
+          const top = perfs.slice(0, 40), mx = top[0]?.score || 1;
+          return card('🏅 Best MOTM performances',
+            top.map(p => barRow(p.player + (p.motm ? ' 🏅' : ''), p.score, mx, 'var(--scp-gold)', `${p.score.toFixed(1)} pts · #${p.gameId} · ${p.date}`, p.gameId)).join('') || '<div style="font-size:12px;color:var(--dim);font-style:italic">No filmed games yet</div>',
+            top[0] ? previewLine(top[0].player, top[0].score.toFixed(1) + ' pts', '#' + top[0].gameId + ' · ' + top[0].date) : '');
+        })();
       })();
   }
 
@@ -5979,6 +6023,7 @@ function confirmSaveGameStats(gameId) {
 // can't accidentally change it.
 // ══════════════════════════════════════════
 let lsCurrentGame = null;
+let lsDraftRestored = false;
 let lsIsLocked = false;
 let lsLiveStats = {};
 let lsOrigRows = {};
@@ -5986,6 +6031,20 @@ let lsUndoStack = [];
 // Match clock for Log Stats — each tap is stored with the game time it happened at
 let lsEvents = [];   // [{t: seconds, player, key}]
 let lsTimer = { gameId:null, running:false, startedAt:0, acc:0, iv:null };
+// 📝 Drafts: what you count in Log Stats is kept on the phone until you press Confirm (or ↺ reset)
+const LS_DRAFT_KEY = 'futebol2026_ls_drafts';
+let lsDraftLast = 0;
+function lsDraftAll() { try { return JSON.parse(localStorage.getItem(LS_DRAFT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function lsDraftWrite(all) { try { localStorage.setItem(LS_DRAFT_KEY, JSON.stringify(all)); } catch (e) {} }
+function lsDraftSave() {
+  if (!lsCurrentGame || lsIsLocked) return;
+  const all = lsDraftAll();
+  all[lsCurrentGame.id] = { stats: lsLiveStats, events: lsEvents, undo: lsUndoStack.map(u => ({ name:u.name, field:u.field, evId: u.ev ? u.ev.id : null })), acc: Math.floor(lsTimerElapsed()), at: Date.now() };
+  lsDraftWrite(all); lsDraftLast = Date.now();
+}
+function lsDraftClear(id) { const all = lsDraftAll(); if (all[id]) { delete all[id]; lsDraftWrite(all); } }
+function lsHasDraft(id) { return !!lsDraftAll()[id]; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && lsCurrentGame && document.getElementById('tab-log-stats-entry')?.classList.contains('active')) lsDraftSave(); });
 
 function lsCssId(name) { return name.replace(/[^a-zA-Z0-9]/g, ''); }
 function lsHasStats(gameId) { return GOAL_STATS.some(r => r.gameId === gameId); }
@@ -5998,7 +6057,7 @@ function renderLogStatsPick() {
     const hasStats = lsHasStats(g.id);
     const lockedNf = !hasStats && !!g.notFilmedLocked;
     const cls = hasStats ? 'logged' : (lockedNf ? 'locked-nf' : '');
-    const tag = hasStats
+    const tag = lsHasDraft(g.id) ? '<span class="ls-tag ls-tag-notfilmed" style="background:#fff4d6;color:#8a6a10">📝 Draft</span>' : hasStats
       ? '<span class="ls-tag ls-tag-logged">🎥 Logged</span>'
       : (lockedNf ? '<span class="ls-tag ls-tag-locked-nf">🔒 Not filmed</span>' : '<span class="ls-tag ls-tag-notfilmed">No stats · Not filmed</span>');
     return `<div class="ls-game-card ${cls}" onclick="lsPickGame('${g.id}')">
@@ -6029,6 +6088,16 @@ function lsPickGame(gameId) {
     lsLiveStats[name] = live;
   });
 
+  // 📝 restore the unsaved draft of this game, if any
+  const dr = lsDraftAll()[gameId];
+  lsDraftRestored = false;
+  if (dr && dr.stats) {
+    Object.keys(lsLiveStats).forEach(n => { if (dr.stats[n]) Object.assign(lsLiveStats[n], dr.stats[n]); });
+    lsEvents = Array.isArray(dr.events) ? dr.events : lsEvents;
+    lsUndoStack = (dr.undo || []).map(u => ({ name:u.name, field:u.field, ev: lsEvents.find(e => e.id === u.evId) || null })).filter(u => lsLiveStats[u.name]);
+    if (!lsTimer.running && !lsTimer.acc) lsTimer.acc = dr.acc || 0;
+    lsIsLocked = false; lsDraftRestored = true;
+  }
   renderLogStatsEntry();
   navigateTo('log-stats-entry');
 }
@@ -6037,29 +6106,13 @@ function renderLogStatsEntry() {
   setTimeout(lsTimerRender, 0);
   const g = lsCurrentGame;
   if (!g) return;
-  const banner = document.getElementById('ls-entry-banner');
   const hasStats = lsHasStats(g.id);
-
-  if (lsIsLocked && hasStats) {
-    banner.className = 'ls-banner locked';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--scp-green);font-weight:600;margin-top:4px">🔒 Viewing only — stats already logged</div></div>
-      <button class="ls-banner-btn" onclick="lsAskUnlock()">Unlock</button>`;
-  } else if (lsIsLocked && !hasStats) {
-    banner.className = 'ls-banner locked-nf';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--dim);font-style:italic;margin-top:4px">🔒 Marked as not filmed</div></div>
-      <button class="ls-banner-btn" onclick="lsAskUnlock()">Unlock</button>`;
-  } else if (!lsIsLocked && hasStats) {
-    banner.className = 'ls-banner open';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--scp-green);font-weight:600;margin-top:4px">🔓 Unlocked — saving will overwrite existing stats</div></div>`;
-  } else {
-    banner.className = 'ls-banner open';
-    banner.innerHTML = `<div><div class="ls-gp-id">#${g.id}</div><div class="ls-gp-date">${g.date}</div>
-      <div style="font-size:11px;color:var(--dim);font-style:italic;margin-top:4px">No stats · Not filmed yet — tap below to count</div></div>
-      <button class="ls-banner-btn secondary" onclick="lsAskLockNf()">Lock as not filmed</button>`;
-  }
+  const st = lsIsLocked ? (hasStats ? '🔒 view only' : '🔒 not filmed') : lsDraftRestored ? '📝 draft' : (hasStats ? '🔓 editing' : 'no stats yet');
+  document.getElementById('ls-info-game').textContent = '#' + g.id + ' · ' + g.date;
+  document.getElementById('ls-info-state').textContent = st;
+  const lb = document.getElementById('ls-lock-btn');
+  if (lb) { lb.textContent = lsIsLocked ? '🔓' : '🔒'; lb.title = lsIsLocked ? 'Unlock' : 'Lock as not filmed'; lb.style.display = (!lsIsLocked && hasStats) ? 'none' : ''; }
+  lsVideoBtnsRender();
 
   function rowsFor(team) { return team.filter(p=>p).map(name => lsCounterRow(name)).join(''); }
   document.getElementById('ls-teamA-rows').innerHTML = rowsFor(g.teamA);
@@ -6148,11 +6201,23 @@ function lsTimerRender() {
   const txt = fmtClock(lsTimerElapsed());
   if (el) { el.textContent = txt; el.style.color = lsTimer.running ? 'var(--scp-green)' : (lsTimerStarted() ? 'var(--amber)' : 'var(--dim)'); }
   if (mini) mini.textContent = lsTimerStarted() ? '⏱ ' + txt + (lsTimer.running ? '' : ' ⏸') : '';
-  if (btn) { btn.textContent = lsTimer.running ? '⏸ Pause' : (lsTimer.acc > 0 ? '▶ Resume' : '▶ Start'); btn.classList.toggle('active', lsTimer.running); }
+  if (btn) { btn.textContent = lsTimer.running ? '⏸' : '▶'; btn.classList.toggle('active', lsTimer.running); }
+  if (lsTimer.running && Date.now() - lsDraftLast > 5000) lsDraftSave();
   const ctr = document.getElementById('ls-timer-ctrls');
   if (ctr) ctr.style.visibility = lsIsLocked ? 'hidden' : 'visible';
 }
-function lsTimerToggle() { lsTimer.running ? lsTimerPause() : lsTimerStart(); }
+function lsTimerToggle() {
+  if (lsTimer.running) { lsTimerPause(); return; }
+  if (lsIsLocked) return;
+  if (!lsTimerStarted()) {   // first start: choose where the clock starts (e.g. you already watched up to 20:00)
+    const v = prompt('Start the clock at (mm:ss)', '00:00');
+    if (v == null) return;
+    const m = String(v).trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/);
+    if (!m) { alert('Use the format mm:ss, e.g. 20:00'); return; }
+    lsTimer.acc = parseInt(m[1],10)*60 + (m[2] ? parseInt(m[2],10) : 0);
+  }
+  lsTimerStart();
+}
 function lsTimerStart() {
   if (lsIsLocked || lsTimer.running) return;
   lsTimer.running = true; lsTimer.startedAt = Date.now();
@@ -6160,15 +6225,21 @@ function lsTimerStart() {
   lsTimerRender();
 }
 function lsTimerPause() {
+  const was = lsTimer.running;
   if (lsTimer.running) { lsTimer.acc = lsTimerElapsed(); lsTimer.running = false; }
   clearInterval(lsTimer.iv); lsTimer.iv = null;
   lsTimerRender();
+  if (was) lsDraftSave();
 }
 function lsTimerReset() {
-  if (lsTimerStarted() && !confirm('Reset the clock to 00:00? Minutes already recorded stay as they are.')) return;
+  if (lsIsLocked) return;
+  if (!confirm('Reset everything for this game?\n\n• Clock back to 00:00\n• All stats counted here back to 0\n\nStats already saved only change if you press Confirm.')) return;
   clearInterval(lsTimer.iv);
   lsTimer.running = false; lsTimer.acc = 0; lsTimer.startedAt = 0; lsTimer.iv = null;
-  lsTimerRender();
+  Object.values(lsLiveStats).forEach(v => Object.keys(v).forEach(k => v[k] = 0));
+  lsEvents = []; lsUndoStack = [];
+  lsDraftClear(lsCurrentGame.id); lsDraftRestored = false;
+  renderLogStatsEntry();
 }
 // Tap the clock to set it (e.g. to continue a replay you paused on another day)
 function lsTimerSet() {
@@ -6181,7 +6252,43 @@ function lsTimerSet() {
   const wasRunning = lsTimer.running;
   lsTimer.acc = sec; lsTimer.startedAt = Date.now();
   if (!wasRunning) lsTimer.running = false;
-  lsTimerRender();
+  lsTimerRender(); lsDraftSave();
+}
+
+// 🔒 one button: lock as not filmed / unlock
+function lsLockBtn() { lsIsLocked ? lsAskUnlock() : lsAskLockNf(); }
+// 🎬 Game start in the video & 🏁 game end (clock time = final time)
+function lsParseHms(v) {
+  const p = String(v).trim().split(':').map(x => parseInt(x, 10));
+  if (!p.length || p.some(isNaN)) return null;
+  return p.reduce((t, x) => t * 60 + x, 0);
+}
+function lsVideoBtnsRender() {
+  const g = lsCurrentGame; if (!g) return;
+  const vb = document.getElementById('ls-vstart-btn'), eb = document.getElementById('ls-end-btn');
+  const yb = document.getElementById('ls-yt-btn');
+  if (yb) yb.style.display = (g.youtube && ytVideoId(g.youtube)) ? '' : 'none';
+  if (vb) { const has = typeof g.ytStart === 'number' && g.ytStart > 0; vb.textContent = '🎬 ' + (has ? fmtClockLong(g.ytStart) : '—'); vb.classList.toggle('set', has); vb.disabled = lsIsLocked; }
+  if (eb) { const has = typeof g.gameEnd === 'number'; eb.textContent = has ? '🏁 ' + fmtClock(g.gameEnd) : '🏁'; eb.classList.toggle('set', has); eb.disabled = lsIsLocked; }
+}
+function lsOpenVideo() {
+  const g = lsCurrentGame; if (!g) return;
+  openYouTubeAt(g.id, lsTimerStarted() ? Math.floor(lsTimerElapsed()) + 10 : null);   // opens at the clock time
+}
+function lsSetVideoStart() {
+  const g = lsCurrentGame; if (!g || lsIsLocked) return;
+  const v = prompt('Game start in the video (h:mm:ss or mm:ss)', g.ytStart ? fmtClockLong(g.ytStart) : '');
+  if (v == null) return;
+  if (!String(v).trim()) { delete g.ytStart; } else { const sec = lsParseHms(v); if (sec == null) { alert('Use h:mm:ss or mm:ss, e.g. 2:35'); return; } g.ytStart = sec; }
+  saveState(); lsVideoBtnsRender();
+}
+function lsEndGame() {
+  const g = lsCurrentGame; if (!g || lsIsLocked) return;
+  if (!lsTimerStarted()) { alert('Start the clock first — the end time is taken from the clock.'); return; }
+  const t = Math.floor(lsTimerElapsed());
+  if (typeof g.gameEnd === 'number' && !confirm('Replace the end time ' + fmtClock(g.gameEnd) + ' with ' + fmtClock(t) + '?')) return;
+  if (typeof g.gameEnd !== 'number' && !confirm('Game ended at ' + fmtClock(t) + '?')) return;
+  g.gameEnd = t; lsTimerPause(); saveState(); lsVideoBtnsRender();
 }
 
 // ⏱ Timeline of a game: every recorded action by minute, with the running score after each goal
@@ -6342,6 +6449,7 @@ function lsTapCount(name, field) {
   }
   lsEvents.push(ev);
   lsUndoStack.push({name, field, ev});
+  lsDraftSave();
   const el = lsRefreshCell(name, field);
   if (el) { el.classList.add('just-tapped'); setTimeout(()=>el.classList.remove('just-tapped'), 150); }
   lsUpdateUndoBtn();
@@ -6353,6 +6461,7 @@ function lsUndoLast() {
   const {name, field, ev} = lsUndoStack.pop();
   lsLiveStats[name][field] = Math.max(0, (lsLiveStats[name][field]||0)-1);
   if (ev) { const k = lsEvents.indexOf(ev); if (k >= 0) lsEvents.splice(k, 1); }
+  lsDraftSave();
   lsRefreshCell(name, field);
   lsUpdateUndoBtn();
   lsUpdateLiveScore();
@@ -6412,6 +6521,7 @@ function lsAskLockNf() {
 function lsConfirmLockNf() {
   closeAppModal();
   lsCurrentGame.notFilmedLocked = true;
+  lsDraftClear(lsCurrentGame.id);
   lsIsLocked = true;
   saveState();
   goHome();
@@ -6433,6 +6543,7 @@ function lsSaveStats() {
   });
   lsCurrentGame.events = lsEvents.slice();
   lsTimerPause();
+  lsDraftClear(gameId); lsDraftRestored = false;
   lsCurrentGame.notFilmedLocked = false;
   refreshAll();
   goHome();
@@ -7122,6 +7233,7 @@ function renderSettingsTab() {
 // ── Settings → Champion rules (defaults for new seasons) & Seasons (rule of each year) ──
 const RULE_INFO = {
   adj:   { icon:'📊', name:'Adj% (current)', text:'Adj% = (wins + 10) ÷ (games + 20). Only players with the minimum games count for champion.' },
+  pen:   { icon:'➖', name:'Adj% − absence penalty', text:'Adj% minus a fixed value for each game missed (e.g. 0.2). Absences count vs the top attendee (he gets 0) or vs all season games — same order, different numbers. Set in each season.' },
   falta: { icon:'🚫', name:'Points (absence counts)', text:'Points: win = 1, loss = 0, absence = a value set in each season (e.g. 0.35). Minimum games still applies to appear in the table.' }
 };
 function ruleParamsHtml(c, scope) {   // scope: 'def:adj' / 'def:falta' / 'y:2026'
@@ -7130,6 +7242,10 @@ function ruleParamsHtml(c, scope) {   // scope: 'def:adj' / 'def:falta' / 'y:202
   {
     h += `<div class="st-row"><span>👑 Minimum games</span><select class="st-in" style="width:auto" ${on('eligMode','this.value')}><option value="games"${c.eligMode!=='top'?' selected':''}>% of all games</option><option value="top"${c.eligMode==='top'?' selected':''}>% of top attendee</option></select></div>`;
     h += `<div class="st-row"><span>👑 Minimum %</span><input type="number" min="1" max="100" class="st-in" value="${c.eligMode==='top' ? (c.eligTopPct||50) : (c.eligPct||35)}" ${on(c.eligMode==='top'?'eligTopPct':'eligPct','+this.value')}></div>`;
+  }
+  if (c.rule === 'pen') {
+    h += `<div class="st-row"><span>➖ Penalty per absence</span><input type="number" min="0" max="5" step="0.05" class="st-in" value="${typeof c.penalty==='number'?c.penalty:0.2}" ${on('penalty','+this.value')}></div>`;
+    h += `<div class="st-row"><span>📏 Absences counted vs</span><select class="st-in" style="width:auto" ${on('penBase','this.value')}><option value="top"${c.penBase==='top'?' selected':''}>Top attendee</option><option value="season"${c.penBase!=='top'?' selected':''}>All season games</option></select></div>`;
   }
   if (c.rule === 'falta') {
     h += `<div class="st-row"><span>🚫 Absence worth</span><input type="number" min="0" max="1" step="0.05" class="st-in" value="${typeof c.absence==='number'?c.absence:0.35}" ${on('absence','+this.value')}></div>`;
@@ -7143,7 +7259,10 @@ function setRuleParam(scope, f, v) {
   else { y = scope.slice(2); c = seasonCfg(y); }
   if (f === 'rule') {
     if (y && !confirm('Change the champion rule of ' + y + '? The ranking and champion of ' + y + ' will be recalculated.')) { renderSeasonsPage(); return; }
-    SEASON_RULES[y] = Object.assign(ruleCfgFromDefaults(v), { });
+    const nc = ruleCfgFromDefaults(v);
+    if (v === 'pen') { const a = prompt('Penalty per absence for ' + y + ' (e.g. 0.2):', nc.penalty); if (a === null) { renderSeasonsPage(); return; } const x = parseFloat(String(a).replace(',', '.')); if (!isNaN(x) && x >= 0) nc.penalty = x; }
+    if (v === 'falta') { const a = prompt('Absence worth for ' + y + ' (e.g. 0.35):', nc.absence); if (a === null) { renderSeasonsPage(); return; } const x = parseFloat(String(a).replace(',', '.')); if (!isNaN(x) && x >= 0) nc.absence = x; }
+    SEASON_RULES[y] = nc;
   } else if (f === 'defaultRule') { RULE_DEFAULTS.rule = v; }
   else { if (typeof v === 'number' && isNaN(v)) return; c[f] = v; }
   saveState();
@@ -7180,6 +7299,83 @@ function renderSeasonsPage() {
         ${ruleParamsHtml(c, 'y:' + y)}
         <div class="di-sub" style="padding:4px 14px 10px">${st.total} games counted</div></div>`;
     }).join('');
+}
+
+// ── Settings → Champion rule test (sandbox: nothing is saved unless you press Apply) ──
+let RT = null;
+function rtInit(y) {
+  y = y || SELECTED_YEAR;
+  RT = { year: y, elig: true, cfg: JSON.parse(JSON.stringify(seasonCfg(y))) };
+  ['adj','pen','falta'].forEach(r => { RT['keep_' + r] = Object.assign({ rule:r }, JSON.parse(JSON.stringify(RULE_DEFAULTS[r] || {}))); });
+  RT['keep_' + RT.cfg.rule] = RT.cfg;
+}
+function rtSet(f, v) {
+  if (f === 'year') { rtInit(+v); }
+  else if (f === 'elig') RT.elig = v;
+  else if (f === 'rule') {   // keep min games / Outro when switching method
+    const old = RT.cfg, nc = RT['keep_' + v];
+    ['eligMode','eligPct','eligTopPct','excludeOutro'].forEach(k => nc[k] = old[k]);
+    RT.cfg = nc;
+  }
+  else { if (typeof v === 'number' && isNaN(v)) return; RT.cfg[f] = v; }
+  renderRuleTest(f !== 'eligPct' && f !== 'eligTopPct' && f !== 'penalty' && f !== 'absence');
+}
+function rtApply() {
+  if (!confirm('Use this rule for ' + RT.year + '? The champion of ' + RT.year + ' will follow it.')) return;
+  SEASON_RULES[String(RT.year)] = JSON.parse(JSON.stringify(RT.cfg));
+  saveState(); useSeasonRule(SELECTED_YEAR); refreshAll(); renderRuleTest(true);
+
+}
+function rtRows(cfg, year, eligOnly) {
+  const save = [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT];
+  try {
+    CUR_RULE = cfg; ELIGIBILITY_MODE = cfg.eligMode || 'games'; ELIGIBILITY_PCT = cfg.eligPct || 35; ELIGIBILITY_TOP_PCT = cfg.eligTopPct || 50;
+    const games = GAMES_ALL_YEARS.filter(g => g.year === year);
+    const minG = minGamesFor(games), total = countedGames(games).length;
+    const list = rankingTableFor(games, false, true);
+    const el = list.filter(p => p.games >= minG);
+    const ranks = competitionRanks(el, (a,b) => adjX(a) === adjX(b) && rankTieCmp(a,b) === 0);
+    el.forEach((p,i) => p.rank = ranks[i]);
+    list.forEach(p => { p.elig = p.games >= minG; if (!p.elig) p.rank = null; p.miss = p.abs; });
+    return { rows: eligOnly ? el : list, minG, total };
+  } finally { [CUR_RULE, ELIGIBILITY_MODE, ELIGIBILITY_PCT, ELIGIBILITY_TOP_PCT] = save; }
+}
+function renderRuleTest(redrawControls = true) {
+  if (!RT) rtInit();
+  const c = RT.cfg;
+  if (redrawControls) {
+    const years = [...new Set(GAMES_ALL_YEARS.map(g => g.year))].sort((a,b) => b - a);
+    const saved = seasonCfg(RT.year);
+    const same = JSON.stringify(saved) === JSON.stringify(c);
+    document.getElementById('rt-controls').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <select class="st-in" style="flex:1;width:auto" onchange="rtSet('year',this.value)">${years.map(y => `<option value="${y}"${y===RT.year?' selected':''}>${y}</option>`).join('')}</select>
+        <select class="st-in" style="flex:2;width:auto" onchange="rtSet('rule',this.value)">${Object.keys(RULE_INFO).map(r => `<option value="${r}"${c.rule===r?' selected':''}>${RULE_INFO[r].icon} ${RULE_INFO[r].name}</option>`).join('')}</select>
+        <button class="btn ${RT.elig?'btn-primary':''}" style="padding:0 12px" onclick="rtSet('elig',${!RT.elig})" title="Eligible only">👑</button>
+      </div>
+      <div class="card st-list" style="margin-bottom:8px">${ruleParamsHtml(c, 'rt').replace(/setRuleParam\('rt',/g, 'rtSet(')}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;font-size:11px;color:var(--dim)">
+        <span>Saved rule for ${RT.year}: <b>${RULE_INFO[saved.rule].name}</b>${same ? ' (= this test)' : ''}</span>
+        ${same ? '' : `<button class="btn btn-primary" style="padding:4px 10px;font-size:11px" onclick="rtApply()">Apply to ${RT.year}</button>`}
+      </div>`;
+  }
+  const t = rtRows(c, RT.year, RT.elig);
+  const real = rtRows(seasonCfg(RT.year), RT.year, true).rows;
+  const realRank = {}; real.forEach(p => realRank[p.name] = p.rank);
+  const pts = c.rule === 'falta';
+  const fmt = p => pts ? p.pts.toFixed(1) : p.adjExact.toFixed(1) + '%';
+  document.getElementById('rt-body').innerHTML = `
+    <div class="di-sub" style="margin:0 2px 6px">${t.total} games counted · min ${t.minG} games · ± vs saved rule</div>
+    <div class="card" style="padding:4px 8px;overflow-x:auto"><table class="stats-table rt-table" style="width:100%">
+      <thead><tr><th>#</th><th>±</th><th style="text-align:left">Player</th><th>G</th><th>W</th><th>Abs</th><th>${pts ? 'Pts' : c.rule === 'pen' ? 'Score%' : 'Adj%'}</th></tr></thead>
+      <tbody>${t.rows.map(p => {
+        const rr = realRank[p.name];
+        const d = (p.rank && rr) ? rr - p.rank : null;
+        const dTxt = !p.rank ? '' : rr == null ? '<span style="color:var(--scp-green)">new</span>' : d > 0 ? `<span style="color:var(--scp-green)">▲${d}</span>` : d < 0 ? `<span style="color:var(--red)">▼${-d}</span>` : '<span style="color:var(--dim)">=</span>';
+        return `<tr style="${p.elig ? '' : 'opacity:.45'}"><td style="text-align:center">${p.rank ? (p.rank <= 3 ? rankMedal(p.rank) : p.rank) : '—'}</td><td style="text-align:center;font-size:11px">${dTxt}</td>
+          <td style="font-weight:700">${p.name}</td><td style="text-align:center">${p.games}</td><td style="text-align:center">${p.w}</td><td style="text-align:center">${p.miss}</td>
+          <td style="text-align:center;font-weight:700">${fmt(p)}</td></tr>`; }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--dim);padding:16px">No players</td></tr>'}</tbody>
+    </table></div>`;
 }
 
 // ── Settings → Stats to collect ──
@@ -7385,7 +7581,7 @@ function importJsonBackup(file) {
       GAMES_2025.length = 0; (state.GAMES_2025||[]).forEach(g => GAMES_2025.push(g));
       TOLERANCE = (typeof state.TOLERANCE === 'number') ? state.TOLERANCE : null;
       K_FACTOR = state.K_FACTOR || 20;
-      ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) RULE_DEFAULTS = state.RULE_DEFAULTS; else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
+      ELIGIBILITY_PCT = state.ELIGIBILITY_PCT || 30; ELIGIBILITY_MODE = state.ELIGIBILITY_MODE === 'top' ? 'top' : 'games'; ELIGIBILITY_TOP_PCT = state.ELIGIBILITY_TOP_PCT || 50; STAR_GOLD_ELO = state.STAR_GOLD_ELO || 540; if (state.RULE_DEFAULTS) Object.keys(state.RULE_DEFAULTS).forEach(k => { RULE_DEFAULTS[k] = (typeof state.RULE_DEFAULTS[k] === 'object') ? Object.assign({}, RULE_DEFAULTS[k], state.RULE_DEFAULTS[k]) : state.RULE_DEFAULTS[k]; }); else RULE_DEFAULTS.adj = { eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false };
       SEASON_RULES = (state.SEASON_RULES && typeof state.SEASON_RULES === 'object') ? state.SEASON_RULES : {};
       if (!state.SEASON_RULES) [...new Set((state.GAMES_ALL_YEARS||[]).map(g => g.year))].forEach(y => { SEASON_RULES[String(y)] = { rule:'adj', eligMode: ELIGIBILITY_MODE, eligPct: ELIGIBILITY_PCT, eligTopPct: ELIGIBILITY_TOP_PCT, excludeOutro:false }; }); STAR_SILVER_ELO = state.STAR_SILVER_ELO || 400;
       STAT_DEFS = Array.isArray(state.STAT_DEFS) ? state.STAT_DEFS : defaultStatDefs();
@@ -7432,7 +7628,7 @@ function resetAppData() {
   PLAYER_STATS.length = 0;
   TOLERANCE = null;
   K_FACTOR = 20;
-  ELIGIBILITY_PCT = 30; ELIGIBILITY_MODE = 'games'; ELIGIBILITY_TOP_PCT = 50; STAR_GOLD_ELO = 540; STAR_SILVER_ELO = 400; SEASON_RULES = {}; RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ eligMode:'games', eligPct:35, eligTopPct:50, absence:0.35, excludeOutro:true } };
+  ELIGIBILITY_PCT = 30; ELIGIBILITY_MODE = 'games'; ELIGIBILITY_TOP_PCT = 50; STAR_GOLD_ELO = 540; STAR_SILVER_ELO = 400; SEASON_RULES = {}; RULE_DEFAULTS = { rule:'adj', adj:{ eligMode:'games', eligPct:35, eligTopPct:50, excludeOutro:false }, falta:{ eligMode:'games', eligPct:35, eligTopPct:50, absence:0.35, excludeOutro:true }, pen:{ eligMode:'games', eligPct:35, eligTopPct:50, penalty:0.2, penBase:'top', excludeOutro:false } };
   STAT_DEFS = defaultStatDefs();
   MOTM_FORMULA = defaultMotmFormula();
   BEST_GOALS = {};
