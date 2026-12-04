@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rendas">
+<title>Gestão de Rendas</title>
+<style>
+  :root{
+    --bg:#eef1f5; --card:#ffffff; --card2:#f6f7f9; --border:#e6e9ee; --text:#1d2129; --muted:#6b7280; --faint:#9aa1ab;
+    --accent:#2f6f4f; --accent-l:#e3f1e9;
+    --blue:#2f5f8a; --blue-l:#e5edf6;
+    --orange:#b3452c; --orange-l:#fbe9e4;
+    --purple:#6b4fa0; --purple-l:#eee8f7;
+    --amber:#8a5a1e; --amber-l:#f6ecd9;
+    --track:#eceff3;
+    --shadow:0 1px 2px rgba(20,24,32,.05), 0 2px 8px rgba(20,24,32,.05);
+    --hero:linear-gradient(135deg,#20313f 0%,#274a3d 60%,#2f6f4f 100%);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161c; --card:#1c222b; --card2:#232a34; --border:#2b333e; --text:#e8ebf0; --muted:#9aa3b0; --faint:#6d7684;
+      --accent:#5cb88a; --accent-l:#1f3a2d;
+      --blue:#6fa3d6; --blue-l:#1e2f42;
+      --orange:#e27a5f; --orange-l:#3e241e;
+      --purple:#a68be0; --purple-l:#2d2540;
+      --amber:#d9a55a; --amber-l:#3a2e1c;
+      --track:#2a313b;
+      --shadow:0 1px 2px rgba(0,0,0,.3);
+      --hero:linear-gradient(135deg,#1b2a36 0%,#1f3d31 60%,#25573e 100%);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{background:var(--bg);}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);
+    font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased;}
+  #app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 36px);}
+  button{font-family:inherit;color:inherit;}
+  .tap{cursor:pointer;transition:transform .12s ease, opacity .12s;user-select:none;}
+  .tap:active{transform:scale(.97);opacity:.85;}
+
+  /* ---------- Cabeçalhos (não fixos) ---------- */
+  .home-head{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 2px 14px;}
+  .app-title{font-size:26px;font-weight:800;letter-spacing:-.02em;}
+  .app-sub{font-size:13px;color:var(--muted);margin-top:2px;}
+  .page-head{display:flex;align-items:center;gap:10px;margin:2px 0 14px;}
+  .page-title{flex:1;min-width:0;}
+  .page-title .t{font-size:20px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .page-title .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .round{width:42px;height:42px;border-radius:50%;border:none;background:var(--card);box-shadow:var(--shadow);font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;}
+  .round.add{background:var(--accent);color:#fff;font-size:24px;font-weight:600;}
+
+  /* ---------- Chips ---------- */
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{border:none;background:var(--card);color:var(--muted);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:var(--shadow);cursor:pointer;}
+  .chip.on{background:var(--text);color:var(--bg);}
+
+  /* ---------- Hero ---------- */
+  .hero{background:var(--hero);color:#fff;border-radius:22px;padding:18px 18px 16px;margin-bottom:10px;box-shadow:0 8px 24px rgba(20,40,30,.18);}
+  .hero .hl{font-size:12px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.05em;}
+  .hero .hv{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:2px 0 12px;font-variant-numeric:tabular-nums;}
+  .hero .hrow{display:flex;gap:8px;}
+  .hero .hbox{flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;}
+  .hero .hbox .a{font-size:11px;opacity:.75;font-weight:600;}
+  .hero .hbox .b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px;}
+
+  /* ---------- Widgets ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .span2{grid-column:span 2;}
+  .w{background:var(--card);border-radius:18px;padding:13px 14px;box-shadow:var(--shadow);min-width:0;}
+  .w .wt{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+  .w .wt .ic{font-size:15px;}
+  .w .wt .go{margin-left:auto;color:var(--faint);font-size:16px;font-weight:600;}
+  .w .wv{font-size:22px;font-weight:800;margin-top:6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .w .ws{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .qa{background:var(--card);border-radius:16px;padding:12px 6px;box-shadow:var(--shadow);text-align:center;border:none;width:100%;}
+  .qa .qi{font-size:20px;line-height:1;}
+  .qa .ql{font-size:12px;font-weight:800;margin-top:6px;}
+  .sect{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:20px 4px 8px;display:flex;align-items:center;}
+  .sect .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:700;color:var(--blue);font-size:13px;cursor:pointer;}
+  .c-blue{color:var(--blue)!important;} .c-orange{color:var(--orange)!important;} .c-green{color:var(--accent)!important;} .c-purple{color:var(--purple)!important;} .c-muted{color:var(--muted)!important;}
+
+  /* ---------- Listas ---------- */
+  .list{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;}
+  .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);min-height:58px;}
+  .row:last-child{border-bottom:none;}
+  .row .rm{flex:1;min-width:0;}
+  .row .r1{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row .r2{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+  .row .rv{text-align:right;flex-shrink:0;font-weight:800;font-variant-numeric:tabular-nums;font-size:14.5px;}
+  .row .rv .sub{font-size:11.5px;color:var(--muted);font-weight:600;}
+  .av{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex-shrink:0;}
+  .av.in{background:var(--accent-l);color:var(--accent);}
+  .av.out{background:var(--orange-l);color:var(--orange);}
+  .month-h{font-size:12px;font-weight:800;color:var(--muted);margin:16px 6px 6px;display:flex;justify-content:space-between;text-transform:capitalize;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;vertical-align:middle;}
+  .pill.vaga{background:var(--amber-l);color:var(--amber);}
+  .pill.atual{background:var(--accent-l);color:var(--accent);}
+  .pill.futuro{background:var(--blue-l);color:var(--blue);}
+  .pill.passado{background:var(--card2);color:var(--muted);}
+  .empty{color:var(--muted);font-size:13.5px;padding:26px 16px;text-align:center;}
+  .more{display:block;width:100%;border:none;background:var(--card);border-radius:14px;padding:13px;font-weight:800;color:var(--blue);margin-top:10px;box-shadow:var(--shadow);font-size:14px;}
+
+  /* ---------- Barras ---------- */
+  .bar{height:8px;background:var(--track);border-radius:5px;overflow:hidden;}
+  .bar > div{height:100%;border-radius:5px;}
+  .cat{padding:11px 14px;border-bottom:1px solid var(--border);}
+  .cat:last-child{border-bottom:none;}
+  .cat .ch{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:6px;}
+  .cat .ch b{font-variant-numeric:tabular-nums;}
+  .cat details summary{list-style:none;cursor:pointer;}
+  .cat details summary::-webkit-details-marker{display:none;}
+  .cat .chev{display:inline-block;color:var(--faint);font-size:11px;margin-right:6px;transition:transform .15s;}
+  .cat details[open] .chev{transform:rotate(90deg);}
+  .sub-list{margin-top:10px;padding:8px 10px;background:var(--card2);border-radius:12px;}
+  .sub-row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:5px 0;}
+  .sub-row .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue);font-weight:700;}
+  .sub-row .v{font-variant-numeric:tabular-nums;font-weight:700;}
+
+  /* ---------- Gráficos / heatmap ---------- */
+  .chart{background:var(--card);border-radius:18px;padding:14px 10px 10px;box-shadow:var(--shadow);}
+  .legend-inline{display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:12px;color:var(--muted);}
+  .legend-inline i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+  .heat{width:100%;border-collapse:separate;border-spacing:3px;font-size:11.5px;font-variant-numeric:tabular-nums;}
+  .heat th{color:var(--muted);font-weight:800;font-size:11px;padding:2px;text-align:center;}
+  .heat td{text-align:center;padding:8px 2px;border-radius:7px;font-weight:700;}
+  .heat td.nm{text-align:left;padding-left:2px;background:none;font-weight:700;max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue);}
+  .heat tr.tot td{background:var(--card2);font-weight:800;}
+  .legend{display:flex;flex-direction:column;gap:2px;margin-top:10px;}
+  .legend-item{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 6px;border-radius:8px;}
+  .legend-sw{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
+  .legend-lb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .legend-v{font-weight:800;font-variant-numeric:tabular-nums;}
+  .months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:10px;}
+  .months .m{text-align:center;font-size:10px;color:var(--muted);font-weight:700;}
+  .months .d{height:22px;border-radius:6px;background:var(--track);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:800;margin-bottom:3px;}
+  .months .d.ok{background:var(--accent);}
+  .months .d.vg{background:var(--amber-l);}
+  .months .d.fut{background:transparent;border:1.5px dashed var(--border);}
+  .dots{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap;}
+  .dots span{width:22px;height:22px;border-radius:7px;background:var(--track);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--muted);}
+  .dots span.ok{background:var(--accent);color:#fff;}
+  .dots span.vg{background:var(--amber-l);color:var(--amber);}
+
+  /* ---------- Filtros ---------- */
+  select,input[type=text],input[type=date],input[type=number]{
+    width:100%;height:46px;padding:0 12px;border:1px solid var(--border);border-radius:12px;font-size:16px;background:var(--card);color:var(--text);font-family:inherit;
+    -webkit-appearance:none;appearance:none;
+  }
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px;}
+  input:disabled{opacity:.5;}
+  .filters{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+  .frow{display:flex;gap:8px;}
+  .frow > *{flex:1;min-width:0;}
+  .seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:3px;border:1px solid var(--border);}
+  .seg button{flex:1;border:none;background:none;border-radius:9px;padding:0 6px;height:38px;font-size:13.5px;font-weight:800;color:var(--muted);cursor:pointer;}
+  .seg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow);}
+  .seg.tipo button.on[data-v=Rendimento]{color:var(--accent);}
+  .seg.tipo button.on[data-v=Despesa]{color:var(--orange);}
+  .sumstrip{display:flex;gap:8px;margin-bottom:4px;}
+  .sumstrip > div{flex:1;background:var(--card);border-radius:14px;padding:9px 11px;box-shadow:var(--shadow);min-width:0;}
+  .sumstrip .a{font-size:11px;color:var(--muted);font-weight:700;}
+  .sumstrip .b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* ---------- Botões ---------- */
+  .btn{border:none;border-radius:14px;height:50px;padding:0 16px;font-size:15px;font-weight:800;background:var(--accent);color:#fff;cursor:pointer;width:100%;}
+  .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+  .btn.danger{background:var(--orange-l);color:var(--orange);}
+  .btn.blue{background:var(--blue);}
+  .btns{display:flex;gap:8px;margin-top:10px;}
+  .btns > *{flex:1;}
+  .actions3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;}
+  .act{border:none;background:var(--card);border-radius:14px;padding:11px 4px;box-shadow:var(--shadow);font-size:12px;font-weight:800;cursor:pointer;}
+  .act .qi{font-size:18px;display:block;margin-bottom:4px;}
+  .linkbtn{border:none;background:none;color:var(--blue);font-weight:800;font-size:13px;padding:6px 8px;cursor:pointer;}
+  .x{border:none;background:var(--card2);color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;flex-shrink:0;}
+
+  /* ---------- Bottom sheet ---------- */
+  .ov{position:fixed;inset:0;background:rgba(10,14,20,.45);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .ov.open{opacity:1;pointer-events:auto;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;background:var(--bg);border-radius:22px 22px 0 0;z-index:51;
+    max-height:92vh;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(env(safe-area-inset-bottom) + 18px);
+    transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);}
+  .sheet.open{transform:translateY(0);}
+  .grab{width:40px;height:5px;border-radius:3px;background:var(--border);margin:4px auto 12px;}
+  .sheet h3{margin:0 0 2px;font-size:19px;font-weight:800;}
+  .sheet .hint{font-size:12.5px;color:var(--muted);margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:0 2px 5px;}
+  .big-input{font-size:28px!important;font-weight:800;height:60px!important;text-align:center;font-variant-numeric:tabular-nums;}
+  .check{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:14px;font-weight:600;margin-bottom:12px;cursor:pointer;}
+  .check input{width:20px;height:20px;accent-color:var(--accent);}
+
+  #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);
+    padding:11px 18px;border-radius:14px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;z-index:100;white-space:nowrap;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .note{font-size:12px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet"></div>
+<div id="toast"></div>
+<input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+
+<script>
+/* ===================== DADOS INICIAIS (SEED) ===================== */
+const SEED_B64 = "eyJjYXNhcyI6IFt7ImlkIjogMSwgIm5vbWUiOiAiUlVBIERBIExBR0UgTsK6NDEsIEdVQUxUQVIgKDMwMzE5LVUtMzMwKSIsICJtb3JhZGEiOiAiUnVhIGRhIExhZ2UgbsK6NDEiLCAiaGlzdG9yaWNvIjogW3siaWQiOiAxLCAiZGF0YSI6ICIyMDIxLTAxLTAxIiwgInJlbmRhIjogMTUzLjQyLCAiaW5xdWlsaW5vIjogIkpPU0UgQVVHVVNUTyBHT07Dh0FMVkVTIERBIE1PVEEgUEVJWE9UTyIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMiwgImRhdGEiOiAiMjAyMi0wMS0wMSIsICJyZW5kYSI6IDIwMCwgImlucXVpbGlubyI6ICJKT1NFIEFVR1VTVE8gR09Ow4dBTFZFUyBEQSBNT1RBIFBFSVhPVE8iLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDMsICJkYXRhIjogIjIwMjQtMDEtMDEiLCAicmVuZGEiOiAyMTMuODgsICJpbnF1aWxpbm8iOiAiSk9TRSBBVUdVU1RPIEdPTsOHQUxWRVMgREEgTU9UQSBQRUlYT1RPIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiA0LCAiZGF0YSI6ICIyMDI1LTAxLTAxIiwgInJlbmRhIjogMjE4LjUsICJpbnF1aWxpbm8iOiAiSk9TRSBBVUdVU1RPIEdPTsOHQUxWRVMgREEgTU9UQSBQRUlYT1RPIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiA1LCAiZGF0YSI6ICIyMDI2LTAxLTAxIiwgInJlbmRhIjogMjIzLjM5LCAiaW5xdWlsaW5vIjogIkpPU0UgQVVHVVNUTyBHT07Dh0FMVkVTIERBIE1PVEEgUEVJWE9UTyIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogNiwgImRhdGEiOiAiMjAyNy0wMS0wMSIsICJyZW5kYSI6IDUwMCwgImlucXVpbGlubyI6ICJKT1NFIEFVR1VTVE8gR09Ow4dBTFZFUyBEQSBNT1RBIFBFSVhPVE8iLCAibm90YSI6ICJQcm9qZcOnw6NvIChwbGFuZWFkbykiLCAidmFnYSI6IGZhbHNlfV19LCB7ImlkIjogMiwgIm5vbWUiOiAiUlVBIERBIExBR0UgTsK6NDMsIEdVQUxUQVIgKDMwMzE5LVUtMzMxKSIsICJtb3JhZGEiOiAiUnVhIGRhIExhZ2UgbsK6NDMiLCAiaGlzdG9yaWNvIjogW3siaWQiOiA3LCAiZGF0YSI6ICIyMDIxLTAxLTAxIiwgInJlbmRhIjogMzQuMjYsICJpbnF1aWxpbm8iOiAiTUFSSUEgSk9GRVNBIFRFSVhFSVJBIERFIEFSQcOaSk8iLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDgsICJkYXRhIjogIjIwMjItMDEtMDEiLCAicmVuZGEiOiAxMDAsICJpbnF1aWxpbm8iOiAiTUFSSUEgSk9GRVNBIFRFSVhFSVJBIERFIEFSQcOaSk8iLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDksICJkYXRhIjogIjIwMjQtMDEtMDEiLCAicmVuZGEiOiAxMDYuOTQsICJpbnF1aWxpbm8iOiAiTUFSSUEgSk9GRVNBIFRFSVhFSVJBIERFIEFSQcOaSk8iLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDEwLCAiZGF0YSI6ICIyMDI1LTAxLTAxIiwgInJlbmRhIjogMTA5LjI1LCAiaW5xdWlsaW5vIjogIk1BUklBIEpPRkVTQSBURUlYRUlSQSBERSBBUkHDmkpPIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAxMSwgImRhdGEiOiAiMjAyNi0wMS0wMSIsICJyZW5kYSI6IDExMS43LCAiaW5xdWlsaW5vIjogIk1BUklBIEpPRkVTQSBURUlYRUlSQSBERSBBUkHDmkpPIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAxMiwgImRhdGEiOiAiMjAyNy0wMS0wMSIsICJyZW5kYSI6IDUwMCwgImlucXVpbGlubyI6ICJNQVJJQSBKT0ZFU0EgVEVJWEVJUkEgREUgQVJBw5pKTyIsICJub3RhIjogIlByb2plw6fDo28gKHBsYW5lYWRvKSIsICJ2YWdhIjogZmFsc2V9XX0sIHsiaWQiOiAzLCAibm9tZSI6ICJSVUEgREEgTEFHRSBOwro0NywgR1VBTFRBUiAoMzAzMTktVS0zMzMpIiwgIm1vcmFkYSI6ICJSdWEgZGEgTGFnZSBuwro0NyIsICJoaXN0b3JpY28iOiBbeyJpZCI6IDEzLCAiZGF0YSI6ICIyMDIxLTAxLTAxIiwgInJlbmRhIjogMjQwLjI2LCAiaW5xdWlsaW5vIjogIlrDiSIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMTQsICJkYXRhIjogIjIwMjItMDEtMDEiLCAicmVuZGEiOiAzNTAsICJpbnF1aWxpbm8iOiAiWsOJIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAxNSwgImRhdGEiOiAiMjAyNy0wMS0wMSIsICJyZW5kYSI6IDUwMCwgImlucXVpbGlubyI6ICJaw4kiLCAibm90YSI6ICJQcm9qZcOnw6NvIChwbGFuZWFkbykiLCAidmFnYSI6IGZhbHNlfV19LCB7ImlkIjogNCwgIm5vbWUiOiAiUlVBIERBIExBR0UgTsK6NTEsIEdVQUxUQVIgKDMwMzE5LVUtMzM1KSIsICJtb3JhZGEiOiAiUnVhIGRhIExhZ2UgbsK6NTEiLCAiaGlzdG9yaWNvIjogW3siaWQiOiAxNiwgImRhdGEiOiAiMjAyMS0wMS0wMSIsICJyZW5kYSI6IDM0LjI2LCAiaW5xdWlsaW5vIjogIkFOVE9OSU8gSk9TRSBERSBNQUNFRE8gTUFDSEFETyIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMTcsICJkYXRhIjogIjIwMjItMDEtMDEiLCAicmVuZGEiOiA3NSwgImlucXVpbGlubyI6ICJBTlRPTklPIEpPU0UgREUgTUFDRURPIE1BQ0hBRE8iLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDE4LCAiZGF0YSI6ICIyMDI0LTAxLTAxIiwgInJlbmRhIjogODAuMjEsICJpbnF1aWxpbm8iOiAiQU5UT05JTyBKT1NFIERFIE1BQ0VETyBNQUNIQURPIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAxOSwgImRhdGEiOiAiMjAyNS0wMS0wMSIsICJyZW5kYSI6IDgxLjk0LCAiaW5xdWlsaW5vIjogIkFOVE9OSU8gSk9TRSBERSBNQUNFRE8gTUFDSEFETyIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMjAsICJkYXRhIjogIjIwMjYtMDEtMDEiLCAicmVuZGEiOiA4My43OCwgImlucXVpbGlubyI6ICJBTlRPTklPIEpPU0UgREUgTUFDRURPIE1BQ0hBRE8iLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDIxLCAiZGF0YSI6ICIyMDI3LTAxLTAxIiwgInJlbmRhIjogNTAwLCAiaW5xdWlsaW5vIjogIkFOVE9OSU8gSk9TRSBERSBNQUNFRE8gTUFDSEFETyIsICJub3RhIjogIlByb2plw6fDo28gKHBsYW5lYWRvKSIsICJ2YWdhIjogZmFsc2V9XX0sIHsiaWQiOiA1LCAibm9tZSI6ICJSVUEgw4FMVkFSTyBWSUVJUkEgTk9HVUVJUkEgTsK6MjMsIFRFTsOVRVMgKDMwMzc4LVUtMTczKSIsICJtb3JhZGEiOiAiUnVhIMOBbHZhcm8gVmllaXJhIE5vZ3VlaXJhIG7CujIzIiwgImhpc3RvcmljbyI6IFt7ImlkIjogMjIsICJkYXRhIjogIjIwMjEtMDEtMDEiLCAicmVuZGEiOiAyMjcuMjcsICJpbnF1aWxpbm8iOiAiSVNBQkVMIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAyMywgImRhdGEiOiAiMjAyNC0wMS0wMSIsICJyZW5kYSI6IDI0My4wNCwgImlucXVpbGlubyI6ICJJU0FCRUwiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDI0LCAiZGF0YSI6ICIyMDI1LTAxLTAxIiwgInJlbmRhIjogMjQ4LjI5LCAiaW5xdWlsaW5vIjogIklTQUJFTCIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMjUsICJkYXRhIjogIjIwMjUtMTItMDEiLCAicmVuZGEiOiAwLCAiaW5xdWlsaW5vIjogIiIsICJub3RhIjogIlJlc2Npc8OjbyBkZSBjb250cmF0byDigJQgY2FzYSBmaWNvdSB2YWdhIiwgInZhZ2EiOiB0cnVlfSwgeyJpZCI6IDI2LCAiZGF0YSI6ICIyMDI3LTAxLTAxIiwgInJlbmRhIjogNTAwLCAiaW5xdWlsaW5vIjogIiIsICJub3RhIjogIlByb2plw6fDo28gKHBsYW5lYWRvKSDigJQgYXNzdW1lIG5vdmEgb2N1cGHDp8OjbywgYSBjb25maXJtYXIiLCAidmFnYSI6IGZhbHNlfV19LCB7ImlkIjogNiwgIm5vbWUiOiAiUlVBIMOBTFZBUk8gVklFSVJBIE5PR1VFSVJBIE7CujI1LCBURU7DlUVTICAoMzAzNzgtVS0xNzMpIiwgIm1vcmFkYSI6ICJSdWEgw4FsdmFybyBWaWVpcmEgTm9ndWVpcmEgbsK6MjUiLCAiaGlzdG9yaWNvIjogW3siaWQiOiAyNywgImRhdGEiOiAiMjAyMS0wMS0wMSIsICJyZW5kYSI6IDk3LjExLCAiaW5xdWlsaW5vIjogIkpPQVFVSU0gREEgU0lMVkEgQ09TVEEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDI4LCAiZGF0YSI6ICIyMDI0LTAxLTAxIiwgInJlbmRhIjogMTAzLjg1LCAiaW5xdWlsaW5vIjogIkpPQVFVSU0gREEgU0lMVkEgQ09TVEEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDI5LCAiZGF0YSI6ICIyMDI1LTAxLTAxIiwgInJlbmRhIjogMTA2LjA5LCAiaW5xdWlsaW5vIjogIkpPQVFVSU0gREEgU0lMVkEgQ09TVEEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDMwLCAiZGF0YSI6ICIyMDI2LTAxLTAxIiwgInJlbmRhIjogMTA4LjQ3LCAiaW5xdWlsaW5vIjogIkpPQVFVSU0gREEgU0lMVkEgQ09TVEEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDMxLCAiZGF0YSI6ICIyMDI3LTAxLTAxIiwgInJlbmRhIjogNTAwLCAiaW5xdWlsaW5vIjogIkpPQVFVSU0gREEgU0lMVkEgQ09TVEEiLCAibm90YSI6ICJQcm9qZcOnw6NvIChwbGFuZWFkbykiLCAidmFnYSI6IGZhbHNlfV19LCB7ImlkIjogNywgIm5vbWUiOiAiUlVBIE5PU1NBIFNFTkhPUkEgREEgQ09OU09MQcOHw4NPIE7CujIxICgzMDM3OC1VLTM4NSkiLCAibW9yYWRhIjogIlJ1YSBOb3NzYSBTZW5ob3JhIGRhIENvbnNvbGHDp8OjbyBuwroyMSBBIiwgImhpc3RvcmljbyI6IFt7ImlkIjogMzIsICJkYXRhIjogIjIwMjEtMDEtMDEiLCAicmVuZGEiOiAzNC4xMSwgImlucXVpbGlubyI6ICJKT1NFIERBIFNJTFZBIFNJTcOVRVMiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDMzLCAiZGF0YSI6ICIyMDI0LTAxLTAxIiwgInJlbmRhIjogMzYuNDgsICJpbnF1aWxpbm8iOiAiSk9TRSBEQSBTSUxWQSBTSU3DlUVTIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAzNCwgImRhdGEiOiAiMjAyNS0wMS0wMSIsICJyZW5kYSI6IDM3LjI3LCAiaW5xdWlsaW5vIjogIkpPU0UgREEgU0lMVkEgU0lNw5VFUyIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMzUsICJkYXRhIjogIjIwMjYtMDEtMDEiLCAicmVuZGEiOiAzOC4xLCAiaW5xdWlsaW5vIjogIkpPU0UgREEgU0lMVkEgU0lNw5VFUyIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogMzYsICJkYXRhIjogIjIwMjctMDEtMDEiLCAicmVuZGEiOiA1MDAsICJpbnF1aWxpbm8iOiAiSk9TRSBEQSBTSUxWQSBTSU3DlUVTIiwgIm5vdGEiOiAiUHJvamXDp8OjbyAocGxhbmVhZG8pIiwgInZhZ2EiOiBmYWxzZX1dfSwgeyJpZCI6IDgsICJub21lIjogIkJBSVJSTyBEQSBBTEVHUklBICgzMDM1MS1VLTE3OTkpIiwgIm1vcmFkYSI6ICJSdWEgMjQgZGUgSnVuaG8gbsK6MTIgLSBCYWlycm8gZGEgQWxlZ3JpYSIsICJoaXN0b3JpY28iOiBbeyJpZCI6IDM3LCAiZGF0YSI6ICIyMDIxLTAxLTAxIiwgInJlbmRhIjogNjYuNDksICJpbnF1aWxpbm8iOiAiQU5Uw5NOSU8gREEgU0lMVkEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDM4LCAiZGF0YSI6ICIyMDIyLTAxLTAxIiwgInJlbmRhIjogMTMwLCAiaW5xdWlsaW5vIjogIkFOVMOTTklPIERBIFNJTFZBIiwgIm5vdGEiOiAiSW1wb3J0YWRvIGRvIEV4Y2VsIiwgInZhZ2EiOiBmYWxzZX0sIHsiaWQiOiAzOSwgImRhdGEiOiAiMjAyNC0wMS0wMSIsICJyZW5kYSI6IDEzOS4wMiwgImlucXVpbGlubyI6ICJBTlTDk05JTyBEQSBTSUxWQSIsICJub3RhIjogIkltcG9ydGFkbyBkbyBFeGNlbCIsICJ2YWdhIjogZmFsc2V9LCB7ImlkIjogNDAsICJkYXRhIjogIjIwMjUtMDEtMDEiLCAicmVuZGEiOiAxNDIuMDIsICJpbnF1aWxpbm8iOiAiQU5Uw5NOSU8gREEgU0lMVkEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDQxLCAiZGF0YSI6ICIyMDI2LTAxLTAxIiwgInJlbmRhIjogMTQ1LjIsICJpbnF1aWxpbm8iOiAiQU5Uw5NOSU8gREEgU0lMVkEiLCAibm90YSI6ICJJbXBvcnRhZG8gZG8gRXhjZWwiLCAidmFnYSI6IGZhbHNlfSwgeyJpZCI6IDQyLCAiZGF0YSI6ICIyMDI3LTAxLTAxIiwgInJlbmRhIjogNTAwLCAiaW5xdWlsaW5vIjogIkFOVMOTTklPIERBIFNJTFZBIiwgIm5vdGEiOiAiUHJvamXDp8OjbyAocGxhbmVhZG8pIiwgInZhZ2EiOiBmYWxzZX1dfV0sICJtb3ZpbWVudG9zIjogW3siaWQiOiAxLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMS0wMS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxNTMuNDJ9LCB7ImlkIjogMiwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjEtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTUzLjQyfSwgeyJpZCI6IDMsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIxLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE1My40Mn0sIHsiaWQiOiA0LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMS0wNC0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxNTMuNDJ9LCB7ImlkIjogNSwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjEtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTUzLjQyfSwgeyJpZCI6IDYsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIxLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE1My40Mn0sIHsiaWQiOiA3LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMS0wNy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxNTMuNDJ9LCB7ImlkIjogOCwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjEtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTUzLjQyfSwgeyJpZCI6IDksICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIxLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE1My40Mn0sIHsiaWQiOiAxMCwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTUzLjQyfSwgeyJpZCI6IDExLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMS0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxNTMuNDJ9LCB7ImlkIjogMTIsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE1My40Mn0sIHsiaWQiOiAxMywgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogMTQsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIxLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDE1LCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiAxNiwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogMTcsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIxLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDE4LCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiAxOSwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogMjAsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIxLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDIxLCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiAyMiwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogMjMsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIxLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDI0LCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiAyNSwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjQwLjI2fSwgeyJpZCI6IDI2LCAiY2FzYUlkIjogMywgImRhdGEiOiAiMjAyMS0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyNDAuMjZ9LCB7ImlkIjogMjcsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIxLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0MC4yNn0sIHsiaWQiOiAyOCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjQwLjI2fSwgeyJpZCI6IDI5LCAiY2FzYUlkIjogMywgImRhdGEiOiAiMjAyMS0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyNDAuMjZ9LCB7ImlkIjogMzAsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIxLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0MC4yNn0sIHsiaWQiOiAzMSwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjQwLjI2fSwgeyJpZCI6IDMyLCAiY2FzYUlkIjogMywgImRhdGEiOiAiMjAyMS0wOC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyNDAuMjZ9LCB7ImlkIjogMzMsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIxLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0MC4yNn0sIHsiaWQiOiAzNCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjQwLjI2fSwgeyJpZCI6IDM1LCAiY2FzYUlkIjogMywgImRhdGEiOiAiMjAyMS0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyNDAuMjZ9LCB7ImlkIjogMzYsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0MC4yNn0sIHsiaWQiOiAzNywgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogMzgsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIxLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDM5LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiA0MCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogNDEsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIxLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDQyLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiA0MywgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogNDQsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIxLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDQ1LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiA0NiwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogNDcsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIxLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDQ4LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiA0OSwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDUwLCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMS0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMjcuMjd9LCB7ImlkIjogNTEsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIxLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiA1MiwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDUzLCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMS0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMjcuMjd9LCB7ImlkIjogNTQsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIxLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiA1NSwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDU2LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMS0wOC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMjcuMjd9LCB7ImlkIjogNTcsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIxLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiA1OCwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDU5LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMS0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMjcuMjd9LCB7ImlkIjogNjAsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiA2MSwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogNjIsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIxLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDYzLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiA2NCwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogNjUsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIxLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDY2LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiA2NywgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogNjgsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIxLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDY5LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiA3MCwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogNzEsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIxLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDcyLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiA3MywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogNzQsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIxLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDc1LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiA3NiwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogNzcsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIxLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDc4LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiA3OSwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogODAsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIxLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDgxLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiA4MiwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogODMsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIxLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDg0LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiA4NSwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjEtMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjYuNDl9LCB7ImlkIjogODYsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIxLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY2LjQ5fSwgeyJpZCI6IDg3LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2Ni40OX0sIHsiaWQiOiA4OCwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjEtMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjYuNDl9LCB7ImlkIjogODksICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIxLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY2LjQ5fSwgeyJpZCI6IDkwLCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2Ni40OX0sIHsiaWQiOiA5MSwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjEtMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjYuNDl9LCB7ImlkIjogOTIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIxLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY2LjQ5fSwgeyJpZCI6IDkzLCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2Ni40OX0sIHsiaWQiOiA5NCwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjEtMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjYuNDl9LCB7ImlkIjogOTUsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIxLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY2LjQ5fSwgeyJpZCI6IDk2LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2Ni40OX0sIHsiaWQiOiA5NywgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjEtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc4LjQxfSwgeyJpZCI6IDk4LCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzguNDF9LCB7ImlkIjogOTksICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSU1JIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3OC40MX0sIHsiaWQiOiAxMDAsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSU1JIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3OC40MX0sIHsiaWQiOiAxMDEsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSU1JIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA1NC4wMX0sIHsiaWQiOiAxMDIsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSU1JIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA1NC4wMX0sIHsiaWQiOiAxMDMsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSU1JIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyOTAuMzN9LCB7ImlkIjogMTA0LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTEyLjcxfSwgeyJpZCI6IDEwNSwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjEtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI3MC4zN30sIHsiaWQiOiAxMDYsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2MC4zOH0sIHsiaWQiOiAxMDcsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA0MjMuNDF9LCB7ImlkIjogMTA4LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjAuMzh9LCB7ImlkIjogMTA5LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMS0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNDAwLjUyfSwgeyJpZCI6IDExMCwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjEtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE3MS4xNH0sIHsiaWQiOiAxMTEsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2MC4xMX0sIHsiaWQiOiAxMTIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIxLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxMTcuMTd9LCB7ImlkIjogMTEzLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wMS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTE0LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTE1LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTE2LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wNC0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTE3LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTE4LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTE5LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wNy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTIwLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wOC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTIxLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTIyLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0xMC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTIzLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTI0LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMDB9LCB7ImlkIjogMTI1LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzguNDF9LCB7ImlkIjogMTI2LCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzguNDF9LCB7ImlkIjogMTI3LCAiY2FzYUlkIjogMywgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzguNDF9LCB7ImlkIjogMTI4LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzguNDF9LCB7ImlkIjogMTI5LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNTQuMDF9LCB7ImlkIjogMTMwLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNTQuMDF9LCB7ImlkIjogMTMxLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjkwLjMzfSwgeyJpZCI6IDEzMiwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDExMi43MX0sIHsiaWQiOiAxMzMsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzODQuNDh9LCB7ImlkIjogMTM0LCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTcxLjE4fSwgeyJpZCI6IDEzNSwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY1NS4yNn0sIHsiaWQiOiAxMzYsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxMzEuMTN9LCB7ImlkIjogMTM3LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNDM2Ljl9LCB7ImlkIjogMTM4LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTg2LjY4fSwgeyJpZCI6IDEzOSwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY1LjU3fSwgeyJpZCI6IDE0MCwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE5OS4wNH0sIHsiaWQiOiAxNDEsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiQWR2b2dhZG8iLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMy43NX0sIHsiaWQiOiAxNDIsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiQWR2b2dhZG8iLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDUzLjc1fSwgeyJpZCI6IDE0MywgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJBZHZvZ2FkbyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjAzLjc1fSwgeyJpZCI6IDE0NCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJBZHZvZ2FkbyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNTMuNzV9LCB7ImlkIjogMTQ1LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIkFkdm9nYWRvIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA1My43NX0sIHsiaWQiOiAxNDYsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiQWR2b2dhZG8iLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDUzLjc1fSwgeyJpZCI6IDE0NywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJBZHZvZ2FkbyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNTMuNzV9LCB7ImlkIjogMTQ4LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMi0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIkFkdm9nYWRvIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA1My43NX0sIHsiaWQiOiAxNDksICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiT3V0cm8iLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDQ2LjU4fSwgeyJpZCI6IDE1MCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJUYXhhcyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTB9LCB7ImlkIjogMTUxLCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMi0wMS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiAxNTIsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIyLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjI2fSwgeyJpZCI6IDE1MywgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDMtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE1NCwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE1NSwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE1NiwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDYtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE1NywgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE1OCwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE1OSwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMDktMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE2MCwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE2MSwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE2MiwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTAwfSwgeyJpZCI6IDE2MywgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjQwLjI2fSwgeyJpZCI6IDE2NCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE2NSwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDMtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE2NiwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE2NywgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE2OCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDYtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE2OSwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE3MCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE3MSwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMDktMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE3MiwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE3MywgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE3NCwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzUwfSwgeyJpZCI6IDE3NSwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjItMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMjZ9LCB7ImlkIjogMTc2LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMi0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4yNn0sIHsiaWQiOiAxNzcsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIyLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDE3OCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMTc5LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMi0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAxODAsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIyLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDE4MSwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjItMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMTgyLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMi0wOC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAxODMsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIyLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDE4NCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjItMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMTg1LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMi0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAxODYsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDE4NywgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE4OCwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE4OSwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDMtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5MCwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5MSwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5MiwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDYtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5MywgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5NCwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5NSwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMDktMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5NiwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5NywgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5OCwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjItMTItMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjI3LjI3fSwgeyJpZCI6IDE5OSwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjItMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMjAwLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMi0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAyMDEsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIyLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDIwMiwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMjAzLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMi0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAyMDQsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIyLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDIwNSwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjItMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMjA2LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMi0wOC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAyMDcsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIyLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDIwOCwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjItMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMjA5LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMi0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAyMTAsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDIxMSwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjItMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMjEyLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMi0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAyMTMsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIyLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDIxNCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMjE1LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMi0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAyMTYsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIyLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDIxNywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjItMDctMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMjE4LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMi0wOC0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAyMTksICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIyLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDIyMCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjItMTAtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMjIxLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMi0xMS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAyMjIsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDIyMywgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjItMDEtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjYuNDl9LCB7ImlkIjogMjI0LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMi0wMi0yOCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2Ni40OX0sIHsiaWQiOiAyMjUsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY2LjQ5fSwgeyJpZCI6IDIyNiwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjItMDQtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjYuNDl9LCB7ImlkIjogMjI3LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyMi0wNS0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2Ni40OX0sIHsiaWQiOiAyMjgsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMjksICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMzAsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMzEsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMzIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMzMsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMzQsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIyLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAyMzUsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyMzYsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyMzcsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyMzgsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyMzksICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDAsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDEsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDIsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDMsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDQsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDUsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDYsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIwMH0sIHsiaWQiOiAyNDcsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNDgsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNDksICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTAsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTEsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTIsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTMsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTQsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTUsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTYsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTcsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTgsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMH0sIHsiaWQiOiAyNTksICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjAsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjEsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjIsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjMsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjQsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjUsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjYsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjcsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjgsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNjksICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNzAsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAyNzEsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDI3MiwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjMtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMjczLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMy0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAyNzQsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDI3NSwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjMtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMjc2LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMy0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAyNzcsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDI3OCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjMtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMjc5LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMy0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAyODAsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc1fSwgeyJpZCI6IDI4MSwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjMtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNzV9LCB7ImlkIjogMjgyLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyMy0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA3NX0sIHsiaWQiOiAyODMsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyODQsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyODUsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyODYsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyODcsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyODgsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyODksICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyOTAsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyOTEsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyOTIsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyOTMsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyOTQsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIyNy4yN30sIHsiaWQiOiAyOTUsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDI5NiwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjMtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMjk3LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMy0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAyOTgsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDI5OSwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjMtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMzAwLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMy0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAzMDEsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDMwMiwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjMtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMzAzLCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMy0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAzMDQsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDk3LjExfSwgeyJpZCI6IDMwNSwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjMtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogOTcuMTF9LCB7ImlkIjogMzA2LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMy0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA5Ny4xMX0sIHsiaWQiOiAzMDcsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDMwOCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjMtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMzA5LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMy0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAzMTAsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDMxMSwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjMtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMzEyLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMy0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAzMTMsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDMxNCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjMtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMzE1LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMy0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAzMTYsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM0LjExfSwgeyJpZCI6IDMxNywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjMtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzQuMTF9LCB7ImlkIjogMzE4LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyMy0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNC4xMX0sIHsiaWQiOiAzMTksICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjAsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjEsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjMsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjQsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjUsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjYsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjcsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjgsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMjksICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMzAsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzMH0sIHsiaWQiOiAzMzEsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzIsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTAyLTI5IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzMsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzQsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzUsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzYsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzcsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzgsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzMzksICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzNDAsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzNDEsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzNDIsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxMy44OH0sIHsiaWQiOiAzNDMsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNDQsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTAyLTI5IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNDUsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNDYsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNDcsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNDgsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNDksICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNTAsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNTEsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNTIsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNTMsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNTQsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi45NH0sIHsiaWQiOiAzNTUsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNTYsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTAyLTI5IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNTcsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNTgsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNTksICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjAsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjEsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjIsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjMsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjQsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjUsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjYsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiAzNjcsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgwLjIxfSwgeyJpZCI6IDM2OCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjQtMDItMjkiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODAuMjF9LCB7ImlkIjogMzY5LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNC0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MC4yMX0sIHsiaWQiOiAzNzAsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgwLjIxfSwgeyJpZCI6IDM3MSwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjQtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODAuMjF9LCB7ImlkIjogMzcyLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNC0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MC4yMX0sIHsiaWQiOiAzNzMsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgwLjIxfSwgeyJpZCI6IDM3NCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjQtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODAuMjF9LCB7ImlkIjogMzc1LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNC0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MC4yMX0sIHsiaWQiOiAzNzYsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgwLjIxfSwgeyJpZCI6IDM3NywgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjQtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODAuMjF9LCB7ImlkIjogMzc4LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MC4yMX0sIHsiaWQiOiAzNzksICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODAsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTAyLTI5IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODEsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODIsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODMsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODQsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODUsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODYsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODcsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODgsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzODksICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzOTAsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0My4wNH0sIHsiaWQiOiAzOTEsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTIsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTAyLTI5IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTMsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTQsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTUsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTYsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTcsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTgsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiAzOTksICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiA0MDAsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiA0MDEsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiA0MDIsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwMy44NX0sIHsiaWQiOiA0MDMsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM2LjQ4fSwgeyJpZCI6IDQwNCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjQtMDItMjkiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzYuNDh9LCB7ImlkIjogNDA1LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNC0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNi40OH0sIHsiaWQiOiA0MDYsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM2LjQ4fSwgeyJpZCI6IDQwNywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjQtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzYuNDh9LCB7ImlkIjogNDA4LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNC0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNi40OH0sIHsiaWQiOiA0MDksICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM2LjQ4fSwgeyJpZCI6IDQxMCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjQtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzYuNDh9LCB7ImlkIjogNDExLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNC0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNi40OH0sIHsiaWQiOiA0MTIsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM2LjQ4fSwgeyJpZCI6IDQxMywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjQtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzYuNDh9LCB7ImlkIjogNDE0LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNi40OH0sIHsiaWQiOiA0MTUsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MTYsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTAyLTI5IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MTcsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MTgsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MTksICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjAsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjEsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjMsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjQsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjUsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjYsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEzOS4wMn0sIHsiaWQiOiA0MjcsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxOC41fSwgeyJpZCI6IDQyOCwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjUtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjE4LjV9LCB7ImlkIjogNDI5LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyNS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMTguNX0sIHsiaWQiOiA0MzAsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxOC41fSwgeyJpZCI6IDQzMSwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjUtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjE4LjV9LCB7ImlkIjogNDMyLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyNS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMTguNX0sIHsiaWQiOiA0MzMsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxOC41fSwgeyJpZCI6IDQzNCwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjUtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjE4LjV9LCB7ImlkIjogNDM1LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyNS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMTguNX0sIHsiaWQiOiA0MzYsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDIxOC41fSwgeyJpZCI6IDQzNywgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjUtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjE4LjV9LCB7ImlkIjogNDM4LCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyNS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAyMTguNX0sIHsiaWQiOiA0MzksICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDAsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDEsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDIsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDMsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDQsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDUsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDYsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDcsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDgsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NDksICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NTAsICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI1LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwOS4yNX0sIHsiaWQiOiA0NTEsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTIsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTMsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTQsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTUsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTYsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTcsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTgsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NTksICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NjAsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NjEsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NjIsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI1LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM1MH0sIHsiaWQiOiA0NjMsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgxLjk0fSwgeyJpZCI6IDQ2NCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjUtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODEuOTR9LCB7ImlkIjogNDY1LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MS45NH0sIHsiaWQiOiA0NjYsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgxLjk0fSwgeyJpZCI6IDQ2NywgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjUtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODEuOTR9LCB7ImlkIjogNDY4LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MS45NH0sIHsiaWQiOiA0NjksICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgxLjk0fSwgeyJpZCI6IDQ3MCwgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjUtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODEuOTR9LCB7ImlkIjogNDcxLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MS45NH0sIHsiaWQiOiA0NzIsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDgxLjk0fSwgeyJpZCI6IDQ3MywgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjUtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODEuOTR9LCB7ImlkIjogNDc0LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA4MS45NH0sIHsiaWQiOiA0NzUsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0NzYsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0NzcsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0NzgsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0NzksICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODAsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODEsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODIsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODMsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODQsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODUsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODYsICJjYXNhSWQiOiA1LCAiZGF0YSI6ICIyMDI1LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0OC4yOX0sIHsiaWQiOiA0ODcsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0ODgsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0ODksICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTAsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTEsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTIsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTMsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTQsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTUsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTYsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTcsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTgsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI1LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEwNi4wOX0sIHsiaWQiOiA0OTksICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM3LjI3fSwgeyJpZCI6IDUwMCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjUtMDItMjgiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzcuMjd9LCB7ImlkIjogNTAxLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNS0wMy0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNy4yN30sIHsiaWQiOiA1MDIsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM3LjI3fSwgeyJpZCI6IDUwMywgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjUtMDUtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzcuMjd9LCB7ImlkIjogNTA0LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNS0wNi0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNy4yN30sIHsiaWQiOiA1MDUsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM3LjI3fSwgeyJpZCI6IDUwNiwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjUtMDgtMzEiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzcuMjd9LCB7ImlkIjogNTA3LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNS0wOS0zMCIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNy4yN30sIHsiaWQiOiA1MDgsICJjYXNhSWQiOiA3LCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDM3LjI3fSwgeyJpZCI6IDUwOSwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjUtMTEtMzAiLCAidGlwbyI6ICJSZW5kaW1lbnRvIiwgImNhdGVnb3JpYSI6ICJSZW5kYSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzcuMjd9LCB7ImlkIjogNTEwLCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNS0xMi0zMSIsICJ0aXBvIjogIlJlbmRpbWVudG8iLCAiY2F0ZWdvcmlhIjogIlJlbmRhIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNy4yN30sIHsiaWQiOiA1MTEsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTAxLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTAyLTI4IiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTMsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTAzLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTQsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTA0LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTUsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTA1LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTYsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTA2LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTcsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTA3LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTgsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTA4LTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MTksICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTA5LTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MjAsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTEwLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MjEsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTExLTMwIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MjIsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDI1LTEyLTMxIiwgInRpcG8iOiAiUmVuZGltZW50byIsICJjYXRlZ29yaWEiOiAiUmVuZGEiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDE0Mi4wMn0sIHsiaWQiOiA1MjMsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDIyLTA4LTE5IiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiUmVwYXJhw6fDo28gZGUgSW50ZXJpb3JlcyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjE3LjMyfSwgeyJpZCI6IDUyNCwgImNhc2FJZCI6IDEsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc4LjQxfSwgeyJpZCI6IDUyNSwgImNhc2FJZCI6IDIsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc4LjQxfSwgeyJpZCI6IDUyNiwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc4LjQxfSwgeyJpZCI6IDUyNywgImNhc2FJZCI6IDQsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDc4LjQxfSwgeyJpZCI6IDUyOCwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDU0LjAxfSwgeyJpZCI6IDUyOSwgImNhc2FJZCI6IDYsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDU0LjAxfSwgeyJpZCI6IDUzMCwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI5MC4zM30sIHsiaWQiOiA1MzEsICJjYXNhSWQiOiA4LCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSU1JIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxMTIuNzF9LCB7ImlkIjogNTMyLCAiY2FzYUlkIjogMSwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODMuNTJ9LCB7ImlkIjogNTMzLCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODMuNTJ9LCB7ImlkIjogNTM0LCAiY2FzYUlkIjogMywgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODMuNTJ9LCB7ImlkIjogNTM1LCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogODMuNTJ9LCB7ImlkIjogNTM2LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNTcuMjN9LCB7ImlkIjogNTM3LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNTcuMjN9LCB7ImlkIjogNTM4LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklNSSIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMzA5LjI3fSwgeyJpZCI6IDUzOSwgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjQtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJTUkiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDEyMC4wNn0sIHsiaWQiOiA1NDAsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzNzguNTh9LCB7ImlkIjogNTQxLCAiY2FzYUlkIjogMiwgImRhdGEiOiAiMjAyMy0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTg5LjI5fSwgeyJpZCI6IDU0MiwgImNhc2FJZCI6IDMsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY2Mi41Mn0sIHsiaWQiOiA1NDMsICJjYXNhSWQiOiA0LCAiZGF0YSI6ICIyMDIzLTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxNDEuOTd9LCB7ImlkIjogNTQ0LCAiY2FzYUlkIjogNSwgImRhdGEiOiAiMjAyMy0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNDMwLjJ9LCB7ImlkIjogNTQ1LCAiY2FzYUlkIjogNiwgImRhdGEiOiAiMjAyMy0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTgzLjgyfSwgeyJpZCI6IDU0NiwgImNhc2FJZCI6IDcsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDY0LjU3fSwgeyJpZCI6IDU0NywgImNhc2FJZCI6IDgsICJkYXRhIjogIjIwMjMtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDI0Ni4wOH0sIHsiaWQiOiA1NDgsICJjYXNhSWQiOiAxLCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAzOTguOH0sIHsiaWQiOiA1NDksICJjYXNhSWQiOiAyLCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxOTkuNH0sIHsiaWQiOiA1NTAsICJjYXNhSWQiOiAzLCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiA2NTIuNjF9LCB7ImlkIjogNTUxLCAiY2FzYUlkIjogNCwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMTQ5LjU2fSwgeyJpZCI6IDU1MiwgImNhc2FJZCI6IDUsICJkYXRhIjogIjIwMjQtMTItMzEiLCAidGlwbyI6ICJEZXNwZXNhIiwgImNhdGVnb3JpYSI6ICJJUlMiLCAiZGVzY3JpY2FvIjogIiIsICJ2YWxvciI6IDQ1My4xN30sIHsiaWQiOiA1NTMsICJjYXNhSWQiOiA2LCAiZGF0YSI6ICIyMDI0LTEyLTMxIiwgInRpcG8iOiAiRGVzcGVzYSIsICJjYXRlZ29yaWEiOiAiSVJTIiwgImRlc2NyaWNhbyI6ICIiLCAidmFsb3IiOiAxOTMuNjR9LCB7ImlkIjogNTU0LCAiY2FzYUlkIjogNywgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogNjguMDJ9LCB7ImlkIjogNTU1LCAiY2FzYUlkIjogOCwgImRhdGEiOiAiMjAyNC0xMi0zMSIsICJ0aXBvIjogIkRlc3Blc2EiLCAiY2F0ZWdvcmlhIjogIklSUyIsICJkZXNjcmljYW8iOiAiIiwgInZhbG9yIjogMjU5LjIyfV0sICJuZXh0Q2FzYUlkIjogOSwgIm5leHRNb3ZJZCI6IDU1NiwgIm5leHRIaXN0SWQiOiA0MywgInNjaGVtYSI6IDJ9";
+function decodeSeed(b64){
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+}
+const SEED_DATA = decodeSeed(SEED_B64);
+
+const CATEGORIAS = {
+  'Rendimento': ['Renda', 'Outros Rendimentos'],
+  'Despesa': ['IMI', 'IRS', 'Advogado', 'Taxas', 'Marketing / Publicidade', 'Reparação de Interiores', 'Reparação de Exteriores', 'Equipamentos', 'Outro']
+};
+const CAT_ICON = {'Renda':'🔑','Outros Rendimentos':'➕','IMI':'🏛️','IRS':'🧾','Advogado':'⚖️','Taxas':'📄','Marketing / Publicidade':'📣','Reparação de Interiores':'🛠️','Reparação de Exteriores':'🧱','Equipamentos':'🔌','Outro':'•'};
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MES_C = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+
+const STORAGE_KEY = 'gestaoRendasData_v1';   // mesma chave da versão anterior: os dados mantêm-se
+
+/* ===================== ESTADO / PERSISTÊNCIA ===================== */
+let DB;
+function migrar(data){
+  if(!data.nextHistId) data.nextHistId = 1;
+  data.casas.forEach(c=>{
+    if(!c.historico){
+      c.historico = [{ id: data.nextHistId++, data: '2021-01-01', renda: c.rendaAtual || 0, inquilino: c.inquilino || '', nota: 'Migrado automaticamente', vaga: false }];
+      delete c.rendaAtual; delete c.inquilino;
+    }
+  });
+  if(!data.nextCasaId) data.nextCasaId = Math.max(0,...data.casas.map(c=>c.id))+1;
+  if(!data.nextMovId) data.nextMovId = Math.max(0,...data.movimentos.map(m=>m.id))+1;
+  const maxH = Math.max(0,...data.casas.flatMap(c=>c.historico.map(h=>h.id)));
+  if(data.nextHistId <= maxH) data.nextHistId = maxH+1;
+  return data;
+}
+function loadDB(){
+  let raw = null;
+  try{ raw = localStorage.getItem(STORAGE_KEY); }catch(e){}
+  if(raw){
+    try{ return migrar(JSON.parse(raw)); }catch(e){ console.error('Falha a ler dados guardados', e); }
+  }
+  return migrar(JSON.parse(JSON.stringify(SEED_DATA)));
+}
+function saveDB(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+  catch(e){ toast('Não foi possível gravar — exporta um backup'); }
+}
+DB = loadDB();
+
+/* ===================== HELPERS ===================== */
+function fmt(n){
+  n = Math.round((n||0)*100)/100;
+  const neg = n < 0; n = Math.abs(n);
+  const parts = n.toFixed(2).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg?'-':'') + parts[0] + ',' + parts[1] + ' €';
+}
+function fmt0(n){ // sem cêntimos, para widgets
+  n = Math.round(n||0); const neg = n<0; n = Math.abs(n);
+  return (neg?'-':'') + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+}
+function fmtNum(n){
+  n = Math.round((n||0)*100)/100;
+  const neg = n < 0; n = Math.abs(n);
+  const parts = n.toFixed(2).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg?'-':'') + parts[0] + ',' + parts[1];
+}
+function fmtK(n){
+  const a = Math.abs(n||0), s = n<0?'-':'';
+  if(a>=1000) return s + (a/1000).toFixed(a>=10000?0:1).replace('.',',') + 'k';
+  return Math.round(a)===0 ? '0' : s + Math.round(a);
+}
+function fmtPct(n){
+  const v = Math.round((n||0)*1000)/10;
+  return (v>=0?'+':'-') + Math.abs(v).toFixed(1).replace('.', ',') + '%';
+}
+function pct1(n){ return (Math.round((n||0)*1000)/10).toFixed(1).replace('.',',') + '%'; }
+function hoje(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtData(s){ if(!s) return '-'; const [y,m,d]=s.split('-'); return `${d}/${m}/${y}`; }
+function fmtMes(ym){ const [y,m]=ym.split('-'); return MESES[parseInt(m)-1] + ' ' + y; }
+function ultimoDia(ym){ const [y,m]=ym.split('-').map(Number); const d=new Date(y,m,0).getDate(); return `${ym}-${String(d).padStart(2,'0')}`; }
+function addMes(ym, k){ let [y,m]=ym.split('-').map(Number); m+=k; while(m>12){m-=12;y++;} while(m<1){m+=12;y--;} return y+'-'+String(m).padStart(2,'0'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function parseValor(v){ return parseFloat(String(v||'').replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); }
+
+function casaById(id){ return DB.casas.find(c => c.id === id); }
+function casasOrd(){ return DB.casas.slice().sort((a,b)=>a.id-b.id); }
+function casaHistOrdenado(c){ return c.historico.slice().sort((a,b)=> a.data.localeCompare(b.data)); }
+function casaEstadoEm(c, dataRef){
+  const hist = casaHistOrdenado(c);
+  let atual = hist[0];
+  for(const h of hist){ if(h.data <= dataRef) atual = h; else break; }
+  return atual;
+}
+function casaAtual(c){ return casaEstadoEm(c, hoje()); }
+function casaCurta(c){ return c ? (c.morada || c.nome) : '(casa removida)'; }
+function casaCurtaId(id){ return casaCurta(casaById(id)); }
+function casaIdx(id){ return casasOrd().findIndex(c=>c.id===id); }
+
+function years(){ return Array.from(new Set(DB.movimentos.map(m => m.data.slice(0,4)))).sort(); }
+function anosChips(){ const s = new Set(years()); s.add(hoje().slice(0,4)); return Array.from(s).sort(); }
+function paletteColor(i){
+  const hues = [152, 205, 28, 265, 340, 190, 45, 320, 10, 100];
+  return `hsl(${hues[i % hues.length]} 52% ${42 + (i%3)*6}%)`;
+}
+function totalsFor(casaId, ano){
+  let list = DB.movimentos;
+  if(casaId) list = list.filter(m=>m.casaId===casaId);
+  if(ano) list = list.filter(m=>m.data.slice(0,4)===ano);
+  let rend=0, desp=0; const porCategoria = {};
+  list.forEach(m=>{
+    if(m.tipo==='Rendimento') rend += m.valor; else desp += m.valor;
+    porCategoria[m.categoria] = (porCategoria[m.categoria]||0) + m.valor;
+  });
+  return {rendimentos:rend, despesas:desp, resultado:rend-desp, porCategoria, n:list.length};
+}
+function categoriaPorCasa(categoria, ano){
+  const linhas = [];
+  casasOrd().forEach(c=>{
+    let list = DB.movimentos.filter(m=>m.casaId===c.id && m.categoria===categoria);
+    if(ano) list = list.filter(m=>m.data.slice(0,4)===ano);
+    const total = list.reduce((s,m)=>s+m.valor,0);
+    if(total !== 0) linhas.push({casaId:c.id, nome:casaCurta(c), valor:total});
+  });
+  return linhas.sort((a,b)=>Math.abs(b.valor)-Math.abs(a.valor));
+}
+function rendaRecebida(casaId, ym){
+  return DB.movimentos.filter(m=>m.casaId===casaId && m.categoria==='Renda' && m.data.slice(0,7)===ym);
+}
+/* estado das rendas num mês: esperado = casas não vagas nesse mês */
+function estadoRendasMes(ym){
+  const ref = ultimoDia(ym);
+  return casasOrd().map(c=>{
+    const est = casaEstadoEm(c, ref);
+    const antesDoInicio = casaHistOrdenado(c)[0] && casaHistOrdenado(c)[0].data > ref;
+    const rec = rendaRecebida(c.id, ym);
+    return { c, est, vaga: !!(est && est.vaga) || antesDoInicio, rec, recebido: rec.reduce((s,m)=>s+m.valor,0) };
+  });
+}
+
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ===================== ESTADO DA UI ===================== */
+function defaultAno(){ const y = hoje().slice(0,4); const ys = years(); return ys.includes(y) ? y : (ys[ys.length-1] || y); }
+const UI = { ano: defaultAno(), mov:{casa:'', ano:'', tipo:'', limit:80}, rendasMes: hoje().slice(0,7) };
+
+/* ===================== ROUTER (sem barras: navega-se pelos widgets; o "voltar" do telemóvel funciona) ===================== */
+function curHash(){ return location.hash || '#'; }
+function parseHash(){
+  const h = curHash().replace(/^#\/?/, '');
+  const [path, qs] = h.split('?');
+  const parts = path.split('/');
+  return { page: parts[0] || 'home', id: parts[1], q: Object.fromEntries(new URLSearchParams(qs||'')) };
+}
+const navStack = [curHash()];
+const scrollPos = {};
+let replacing = false;
+function go(h, opts){
+  h = h.startsWith('#') ? h : '#'+h;
+  if(h === curHash()){ render(); return; }
+  if(opts && opts.replace){ replacing = true; location.replace(h); }
+  else location.hash = h;
+}
+function back(parent){
+  if(navStack.length > 1) history.back();
+  else go(parent || '#', {replace:true});
+}
+window.addEventListener('hashchange', ()=>{
+  const h = curHash();
+  const prev = navStack[navStack.length-1];
+  scrollPos[prev] = window.scrollY;
+  let wentBack = false;
+  if(replacing){ navStack[navStack.length-1] = h; replacing = false; }
+  else if(navStack.length > 1 && navStack[navStack.length-2] === h){ navStack.pop(); wentBack = true; }
+  else navStack.push(h);
+  closeSheet(true);
+  render();
+  window.scrollTo(0, wentBack ? (scrollPos[h]||0) : (replacingKeepScroll ? window.scrollY : 0));
+  replacingKeepScroll = false;
+});
+let replacingKeepScroll = false;
+function setQuery(page, q){
+  const qs = new URLSearchParams(Object.entries(q).filter(([k,v])=>v!=null && v!=='')).toString();
+  replacingKeepScroll = true;
+  go(page + (qs ? '?'+qs : ''), {replace:true});
+}
+
+function render(){
+  const r = parseHash();
+  const el = document.getElementById('app');
+  const pages = { home:renderHome, casas:renderCasas, casa:renderCasa, movimentos:renderMovimentos, analise:renderAnalise, resumo:renderResumo, rendas:renderRendas, definicoes:renderDefinicoes };
+  const fn = pages[r.page] || renderHome;
+  el.innerHTML = fn(r);
+}
+
+function pageHead(title, sub, parent, addFn){
+  return `<div class="page-head">
+    <button class="round tap" onclick="back('${parent||'#'}')" aria-label="Voltar">‹</button>
+    <div class="page-title"><div class="t">${title}</div>${sub?`<div class="s">${sub}</div>`:''}</div>
+    ${addFn ? `<button class="round add tap" onclick="${addFn}" aria-label="Adicionar">+</button>` : ''}
+  </div>`;
+}
+
+/* ===================== INÍCIO (widgets) ===================== */
+function setAnoHome(a){ UI.ano = a; render(); }
+function renderHome(){
+  const ano = UI.ano;
+  const t = totalsFor(null, ano || null);
+  const margem = t.rendimentos>0 ? t.resultado/t.rendimentos : 0;
+  const casas = casasOrd();
+  const ocupadas = casas.filter(c=>{ const e=casaAtual(c); return e && !e.vaga; });
+  const rendaMensal = ocupadas.reduce((s,c)=>s+(casaAtual(c).renda||0),0);
+  const vagas = casas.length - ocupadas.length;
+
+  const ym = hoje().slice(0,7);
+  const er = estadoRendasMes(ym);
+  const esperadas = er.filter(x=>!x.vaga);
+  const recebidas = esperadas.filter(x=>x.rec.length);
+
+  const movsAno = DB.movimentos.filter(m=>!ano || m.data.slice(0,4)===ano).sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
+  const ultimo = movsAno[0];
+
+  const despCats = Object.entries(t.porCategoria).filter(([k])=>CATEGORIAS.Despesa.includes(k)).sort((a,b)=>b[1]-a[1]);
+  const topDesp = despCats[0];
+
+  const ys = years();
+  const resAnos = ys.map(y=>totalsFor(null,y).resultado);
+  const maxRes = Math.max(1,...resAnos.map(Math.abs));
+
+  const agendadas = [];
+  casas.forEach(c=>c.historico.forEach(h=>{ if(h.data > hoje()) agendadas.push({c,h}); }));
+  agendadas.sort((a,b)=>a.h.data.localeCompare(b.h.data));
+
+  const anoLbl = ano || 'Todos os anos';
+  const d = new Date();
+  let dataExt = d.toLocaleDateString('pt-PT',{weekday:'long', day:'numeric', month:'long'});
+  dataExt = dataExt.charAt(0).toUpperCase() + dataExt.slice(1);
+
+  let h = `<div class="home-head"><div><div class="app-title">Gestão de Rendas</div><div class="app-sub">${dataExt}</div></div></div>`;
+
+  h += `<div class="chips">` + anosChips().slice().reverse().map(y=>`<button class="chip ${ano===y?'on':''}" onclick="setAnoHome('${y}')">${y}</button>`).join('')
+     + `<button class="chip ${!ano?'on':''}" onclick="setAnoHome('')">Tudo</button></div>`;
+
+  h += `<div class="hero tap" onclick="go('analise${ano?'?ano='+ano:''}')">
+    <div class="hl">Resultado · ${anoLbl}</div>
+    <div class="hv">${fmt(t.resultado)}</div>
+    <div class="hrow">
+      <div class="hbox"><div class="a">Rendimentos</div><div class="b">${fmt0(t.rendimentos)}</div></div>
+      <div class="hbox"><div class="a">Despesas</div><div class="b">${fmt0(t.despesas)}</div></div>
+      <div class="hbox"><div class="a">Margem</div><div class="b">${t.rendimentos>0?pct1(margem):'—'}</div></div>
+    </div>
+  </div>`;
+
+  h += `<div class="grid3" style="margin-bottom:10px;">
+    <button class="qa tap" onclick="openMovSheet(null,{tipo:'Rendimento'})"><div class="qi">💶</div><div class="ql c-green">+ Rendimento</div></button>
+    <button class="qa tap" onclick="openMovSheet(null,{tipo:'Despesa'})"><div class="qi">🧾</div><div class="ql c-orange">+ Despesa</div></button>
+    <button class="qa tap" onclick="openCasaSheet(null)"><div class="qi">🏠</div><div class="ql">+ Casa</div></button>
+  </div>`;
+
+  h += `<div class="grid">`;
+
+  // Rendas do mês
+  h += `<div class="w span2 tap" onclick="UI.rendasMes='${ym}';go('rendas')">
+    <div class="wt"><span class="ic">🔑</span>Rendas de ${MESES[parseInt(ym.slice(5))-1]}<span class="go">›</span></div>
+    <div style="display:flex;align-items:baseline;gap:8px;">
+      <div class="wv ${recebidas.length===esperadas.length && esperadas.length?'c-green':''}">${recebidas.length}/${esperadas.length}</div>
+      <div class="ws">${recebidas.length===esperadas.length && esperadas.length ? 'todas registadas' : 'registadas este mês'}</div>
+    </div>
+    <div class="dots">${er.map(x=>`<span class="${x.vaga?'vg':(x.rec.length?'ok':'')}" title="${esc(casaCurta(x.c))}">${x.c.id}</span>`).join('')}</div>
+  </div>`;
+
+  h += `<div class="w tap" onclick="go('casas')">
+    <div class="wt"><span class="ic">🏠</span>Casas<span class="go">›</span></div>
+    <div class="wv">${casas.length}</div>
+    <div class="ws">${ocupadas.length} ocupadas${vagas?` · <b class="c-orange">${vagas} vaga${vagas>1?'s':''}</b>`:''}</div>
+  </div>`;
+
+  h += `<div class="w tap" onclick="go('casas')">
+    <div class="wt"><span class="ic">📅</span>Renda/mês</div>
+    <div class="wv c-blue">${fmt0(rendaMensal)}</div>
+    <div class="ws">${fmt0(rendaMensal*12)} / ano</div>
+  </div>`;
+
+  h += `<div class="w tap" onclick="UI.mov.ano='${ano}';UI.mov.limit=80;go('movimentos')">
+    <div class="wt"><span class="ic">↕️</span>Movimentos<span class="go">›</span></div>
+    <div class="wv">${movsAno.length}</div>
+    <div class="ws">${ultimo ? 'último ' + fmtData(ultimo.data) : 'sem movimentos'}</div>
+  </div>`;
+
+  h += `<div class="w tap" onclick="go('analise${ano?'?ano='+ano:''}')">
+    <div class="wt"><span class="ic">📊</span>Análise<span class="go">›</span></div>
+    <div class="wv c-orange" style="font-size:18px;">${topDesp ? esc(topDesp[0]) : '—'}</div>
+    <div class="ws">${topDesp ? 'maior despesa · ' + fmt0(topDesp[1]) : 'sem despesas'}</div>
+  </div>`;
+
+  // Resumo geral com mini gráfico
+  h += `<div class="w span2 tap" onclick="go('resumo')">
+    <div class="wt"><span class="ic">🗂️</span>Resumo geral<span class="go">›</span></div>
+    <div style="display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px;">
+      ${ys.map((y,i)=>{ const v=resAnos[i]; const hh=Math.max(4,Math.abs(v)/maxRes*48);
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+          <div style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:2px;">${fmtK(v)}</div>
+          <div style="width:100%;max-width:34px;height:${hh}px;border-radius:6px;background:${v>=0?'var(--accent)':'var(--orange)'};opacity:${y===ano?1:.55};"></div></div>`; }).join('')}
+    </div>
+    <div style="display:flex;gap:6px;margin-top:4px;">${ys.map(y=>`<div style="flex:1;text-align:center;font-size:10.5px;color:var(--muted);font-weight:700;">${y}</div>`).join('')}</div>
+  </div>`;
+
+  if(agendadas.length){
+    h += `<div class="w span2">
+      <div class="wt"><span class="ic">⏭️</span>Alterações agendadas</div>
+      ${agendadas.slice(0,4).map(a=>`<div class="tap" onclick="go('casa/${a.c.id}')" style="display:flex;gap:10px;align-items:center;padding:8px 0 2px;">
+        <span class="pill futuro">${fmtData(a.h.data)}</span>
+        <span style="flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(casaCurta(a.c))}</span>
+        <span style="font-weight:800;font-size:13px;">${a.h.vaga?'Vaga':fmt0(a.h.renda)}</span></div>`).join('')}
+    </div>`;
+  }
+
+  h += `<div class="w tap span2" onclick="go('definicoes')">
+    <div class="wt"><span class="ic">⚙️</span>Definições e backup<span class="go">›</span></div>
+    <div class="ws" style="margin-top:6px;">Exportar ou importar o backup (JSON)</div>
+  </div>`;
+
+  h += `</div>`;
+  return h;
+}
+
+/* ===================== RENDAS DO MÊS ===================== */
+function rendasMesNav(k){ UI.rendasMes = addMes(UI.rendasMes, k); render(); }
+function registarRenda(casaId, ym){
+  const c = casaById(casaId); const est = casaEstadoEm(c, ultimoDia(ym));
+  const dataSug = ym === hoje().slice(0,7) ? hoje() : ultimoDia(ym);
+  openMovSheet(null, {tipo:'Rendimento', categoria:'Renda', casaId, valor: est && !est.vaga ? est.renda : '', data: dataSug});
+}
+function renderRendas(){
+  const ym = UI.rendasMes;
+  const er = estadoRendasMes(ym);
+  const esp = er.filter(x=>!x.vaga);
+  const esperado = esp.reduce((s,x)=>s+(x.est?x.est.renda:0),0);
+  const recebido = er.reduce((s,x)=>s+x.recebido,0);
+  const nRec = esp.filter(x=>x.rec.length).length;
+  let h = pageHead('Rendas do mês', 'Registo mensal por casa', '#');
+  h += `<div class="w" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px;">
+    <button class="round tap" style="box-shadow:none;background:var(--card2)" onclick="rendasMesNav(-1)">‹</button>
+    <div style="flex:1;text-align:center;font-weight:800;font-size:17px;text-transform:capitalize;">${fmtMes(ym)}</div>
+    <button class="round tap" style="box-shadow:none;background:var(--card2)" onclick="rendasMesNav(1)">›</button>
+  </div>`;
+  h += `<div class="sumstrip">
+    <div><div class="a">Registadas</div><div class="b">${nRec}/${esp.length}</div></div>
+    <div><div class="a">Recebido</div><div class="b c-green">${fmt0(recebido)}</div></div>
+    <div><div class="a">Esperado</div><div class="b">${fmt0(esperado)}</div></div>
+  </div>`;
+  h += `<div class="list" style="margin-top:10px;">` + er.map(x=>{
+    let right;
+    if(x.rec.length) right = `<div class="rv c-green">✓ ${fmt0(x.recebido)}<div class="sub">${fmtData(x.rec[0].data)}</div></div>`;
+    else if(x.vaga) right = `<span class="pill vaga">Vaga</span>`;
+    else right = `<button class="act tap" style="padding:9px 12px;background:var(--accent);color:#fff;" onclick="event.stopPropagation();registarRenda(${x.c.id},'${ym}')">Registar</button>`;
+    const sub = x.vaga ? 'Sem inquilino neste mês' : `${esc(x.est ? x.est.inquilino || '(sem inquilino)' : '')} · ${fmt0(x.est?x.est.renda:0)}`;
+    return `<div class="row tap" onclick="${x.rec.length?`openMovSheet(${x.rec[0].id})`:`go('casa/${x.c.id}')`}">
+      <div class="av ${x.rec.length?'in':''}" style="${x.rec.length?'':'background:var(--card2);color:var(--muted)'}">${x.c.id}</div>
+      <div class="rm"><div class="r1">${esc(casaCurta(x.c))}</div><div class="r2">${sub}</div></div>${right}</div>`;
+  }).join('') + `</div>`;
+  return h;
+}
+
+/* ===================== CASAS ===================== */
+function renderCasas(){
+  const ano = UI.ano;
+  let h = pageHead('Casas', `${DB.casas.length} imóveis`, '#', 'openCasaSheet(null)');
+  if(!DB.casas.length) return h + `<div class="list"><div class="empty">Ainda não há casas registadas.</div></div>`;
+  h += `<div class="list">` + casasOrd().map((c,i)=>{
+    const est = casaAtual(c); const vaga = est && est.vaga;
+    return `<div class="row tap" onclick="go('casa/${c.id}')">
+      <div class="av" style="background:${paletteColor(i)};color:#fff;">${c.id}</div>
+      <div class="rm"><div class="r1">${esc(casaCurta(c))}</div>
+        <div class="r2">${vaga ? '<span class="pill vaga">Vaga</span>' : esc(est ? est.inquilino || '(sem inquilino)' : '')}</div></div>
+      <div class="rv">${vaga ? '—' : fmt0(est ? est.renda : 0)}<div class="sub">${vaga?'desde '+fmtData(est.data):'/ mês'}</div></div>
+    </div>`;
+  }).join('') + `</div>`;
+  const tot = casasOrd().reduce((s,c)=>{ const e=casaAtual(c); return s + (e && !e.vaga ? e.renda : 0); },0);
+  h += `<div class="note">Renda mensal total atual: <b>${fmt(tot)}</b></div>`;
+  return h;
+}
+
+function renderCasa(r){
+  const id = parseInt(r.id); const c = casaById(id);
+  if(!c) return pageHead('Casa', '', '#casas') + `<div class="list"><div class="empty">Esta casa já não existe.</div></div>`;
+  const est = casaAtual(c); const vaga = est && est.vaga;
+  const ano = UI.ano || hoje().slice(0,4);
+  const ta = totalsFor(id, ano), tt = totalsFor(id, null);
+  let h = pageHead(esc(casaCurta(c)), esc(c.nome), '#casas');
+
+  h += `<div class="hero" style="padding:16px;">
+    <div class="hl">${vaga ? 'Situação atual' : 'Inquilino atual'}</div>
+    <div style="font-size:20px;font-weight:800;margin:4px 0 12px;">${vaga ? 'Casa vaga' : esc(est ? est.inquilino || '(sem inquilino)' : '-')}</div>
+    <div class="hrow">
+      <div class="hbox"><div class="a">Renda / mês</div><div class="b">${vaga ? '—' : fmt(est ? est.renda : 0)}</div></div>
+      <div class="hbox"><div class="a">Em vigor desde</div><div class="b">${est ? fmtData(est.data) : '-'}</div></div>
+    </div>
+  </div>`;
+
+  h += `<div class="actions3">
+    <button class="act tap" onclick="openHistSheet(${id})"><span class="qi">🔁</span>Alteração</button>
+    <button class="act tap" onclick="openMovSheet(null,{casaId:${id},tipo:'Despesa'})"><span class="qi">🧾</span>Despesa</button>
+    <button class="act tap" onclick="registarRenda(${id}, hoje().slice(0,7))"><span class="qi">💶</span>Renda</button>
+  </div>`;
+
+  h += `<div class="grid">
+    <div class="w"><div class="wt">Resultado ${ano}</div><div class="wv ${ta.resultado>=0?'c-green':'c-orange'}">${fmt0(ta.resultado)}</div><div class="ws">${fmt0(ta.rendimentos)} − ${fmt0(ta.despesas)}</div></div>
+    <div class="w"><div class="wt">Resultado total</div><div class="wv ${tt.resultado>=0?'c-green':'c-orange'}">${fmt0(tt.resultado)}</div><div class="ws">margem ${tt.rendimentos>0?pct1(tt.resultado/tt.rendimentos):'—'}</div></div>
+  </div>`;
+
+  // rendas registadas por mês no ano
+  const anoAtual = hoje().slice(0,7);
+  h += `<div class="w" style="margin-top:10px;"><div class="wt"><span class="ic">🔑</span>Rendas registadas · ${ano}</div><div class="months">` +
+    MES_C.map((m,i)=>{
+      const ym = `${ano}-${String(i+1).padStart(2,'0')}`;
+      const e = casaEstadoEm(c, ultimoDia(ym)); const first = casaHistOrdenado(c)[0];
+      const vg = (e && e.vaga) || (first && first.data > ultimoDia(ym));
+      const ok = rendaRecebida(id, ym).length > 0;
+      const cls = ok ? 'ok' : (vg ? 'vg' : (ym > anoAtual ? 'fut' : ''));
+      return `<div class="tap" onclick="${ok?`openMovSheet(${rendaRecebida(id, ym)[0].id})`:(!vg?`registarRenda(${id},'${ym}')`:'')}"><div class="d ${cls}">${ok?'✓':''}</div><div class="m">${m}</div></div>`;
+    }).join('') + `</div></div>`;
+
+  // histórico
+  const hist = casaHistOrdenado(c).slice().reverse();
+  h += `<div class="sect">Histórico de renda e inquilino<span class="r" onclick="openHistSheet(${id})">+ Adicionar</span></div>`;
+  h += `<div class="list">` + hist.map(x=>{
+    let tag;
+    if(est && x.id === est.id) tag = '<span class="pill atual">Atual</span>';
+    else if(x.data > hoje()) tag = '<span class="pill futuro">Agendado</span>';
+    else tag = '<span class="pill passado">Histórico</span>';
+    const l1 = x.vaga ? '<span class="pill vaga">Vaga</span>' : fmt(x.renda) + ' / mês';
+    const l2 = x.vaga ? esc(x.nota || 'Sem renda enquanto a casa estiver vaga') : esc((x.inquilino || '(sem inquilino)') + (x.nota ? ' · '+x.nota : ''));
+    return `<div class="row">
+      <div class="rm"><div class="r1">${l1} ${tag}</div><div class="r2">${fmtData(x.data)} · ${l2}</div></div>
+      <button class="x tap" onclick="deleteHistorico(${id}, ${x.id})" aria-label="Eliminar">✕</button>
+    </div>`;
+  }).join('') + `</div>`;
+
+  // movimentos recentes
+  const movs = DB.movimentos.filter(m=>m.casaId===id).sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
+  h += `<div class="sect">Movimentos recentes<span class="r" onclick="UI.mov={casa:'${id}',ano:'',tipo:'',limit:80};go('movimentos')">Ver todos (${movs.length})</span></div>`;
+  h += movs.length ? `<div class="list">${movs.slice(0,8).map(m=>movRow(m,true)).join('')}</div>` : `<div class="list"><div class="empty">Sem movimentos.</div></div>`;
+
+  h += `<div class="btns" style="margin-top:16px;">
+    <button class="btn sec tap" onclick="go('analise?casa=${id}')">📊 Análise</button>
+    <button class="btn sec tap" onclick="openCasaSheet(${id})">✏️ Editar</button>
+  </div>
+  <button class="btn danger tap" style="margin-top:8px;" onclick="deleteCasa(${id})">Eliminar casa</button>`;
+  return h;
+}
+
+function deleteCasa(id){
+  const rel = DB.movimentos.filter(m=>m.casaId===id).length;
+  const msg = rel>0 ? `Esta casa tem ${rel} movimento(s). Eliminar a casa também elimina esses movimentos e o histórico. Continuar?` : 'Eliminar esta casa e o seu histórico?';
+  if(!confirm(msg)) return;
+  DB.casas = DB.casas.filter(c=>c.id!==id);
+  DB.movimentos = DB.movimentos.filter(m=>m.casaId!==id);
+  saveDB(); toast('Casa eliminada');
+  back('#casas');
+}
+function deleteHistorico(casaId, histId){
+  const c = casaById(casaId);
+  if(c.historico.length<=1){ toast('Tem de existir pelo menos um registo'); return; }
+  if(!confirm('Eliminar esta alteração do histórico?')) return;
+  c.historico = c.historico.filter(h=>h.id!==histId);
+  saveDB(); toast('Alteração eliminada'); render();
+}
+
+/* ===================== MOVIMENTOS ===================== */
+function movRow(m, semCasa){
+  const rend = m.tipo==='Rendimento';
+  const titulo = semCasa ? m.categoria : casaCurtaId(m.casaId);
+  const sub = (semCasa ? '' : m.categoria + ' · ') + fmtData(m.data) + (m.descricao ? ' · ' + m.descricao : '');
+  return `<div class="row tap" onclick="openMovSheet(${m.id})">
+    <div class="av ${rend?'in':'out'}">${CAT_ICON[m.categoria] || (rend?'↑':'↓')}</div>
+    <div class="rm"><div class="r1">${esc(titulo)}</div><div class="r2">${esc(sub)}</div></div>
+    <div class="rv ${rend?'c-green':'c-orange'}">${rend?'+':'−'}${fmt(m.valor)}</div>
+  </div>`;
+}
+function setMovFiltro(k, v){ UI.mov[k] = v; UI.mov.limit = 80; render(); }
+function renderMovimentos(){
+  const f = UI.mov;
+  let list = DB.movimentos.slice();
+  if(f.casa) list = list.filter(m=>m.casaId===parseInt(f.casa));
+  if(f.ano) list = list.filter(m=>m.data.slice(0,4)===f.ano);
+  if(f.tipo) list = list.filter(m=>m.tipo===f.tipo);
+  list.sort((a,b)=> b.data.localeCompare(a.data) || b.id-a.id);
+  const rend = list.filter(m=>m.tipo==='Rendimento').reduce((s,m)=>s+m.valor,0);
+  const desp = list.filter(m=>m.tipo==='Despesa').reduce((s,m)=>s+m.valor,0);
+
+  let h = pageHead('Movimentos', `${list.length} movimento${list.length===1?'':'s'}`, '#', 'openMovSheet(null,{casaId: UI.mov.casa?parseInt(UI.mov.casa):undefined})');
+  h += `<div class="filters">
+    <select onchange="setMovFiltro('casa', this.value)"><option value="">Todas as casas</option>${casasOrd().map(c=>`<option value="${c.id}" ${String(c.id)===f.casa?'selected':''}>${esc(casaCurta(c))}</option>`).join('')}</select>
+    <div class="frow">
+      <select onchange="setMovFiltro('ano', this.value)" style="flex:.8"><option value="">Todos os anos</option>${years().slice().reverse().map(y=>`<option ${y===f.ano?'selected':''}>${y}</option>`).join('')}</select>
+      <div class="seg tipo" style="flex:1.4">
+        <button class="${!f.tipo?'on':''}" onclick="setMovFiltro('tipo','')">Todos</button>
+        <button data-v="Rendimento" class="${f.tipo==='Rendimento'?'on':''}" onclick="setMovFiltro('tipo','Rendimento')">Rend.</button>
+        <button data-v="Despesa" class="${f.tipo==='Despesa'?'on':''}" onclick="setMovFiltro('tipo','Despesa')">Desp.</button>
+      </div>
+    </div>
+  </div>`;
+  h += `<div class="sumstrip">
+    <div><div class="a">Rendimentos</div><div class="b c-green">${fmt0(rend)}</div></div>
+    <div><div class="a">Despesas</div><div class="b c-orange">${fmt0(desp)}</div></div>
+    <div><div class="a">Resultado</div><div class="b">${fmt0(rend-desp)}</div></div>
+  </div>`;
+  if(!list.length) return h + `<div class="list" style="margin-top:10px;"><div class="empty">Sem movimentos para os filtros escolhidos.</div></div>`;
+
+  const shown = list.slice(0, f.limit);
+  const grupos = [];
+  shown.forEach(m=>{ const ym = m.data.slice(0,7); let g = grupos[grupos.length-1]; if(!g || g.ym!==ym){ g={ym,items:[]}; grupos.push(g);} g.items.push(m); });
+  grupos.forEach(g=>{
+    const tot = list.filter(m=>m.data.slice(0,7)===g.ym).reduce((s,m)=>s+(m.tipo==='Rendimento'?m.valor:-m.valor),0);
+    h += `<div class="month-h"><span>${fmtMes(g.ym)}</span><span>${fmt(tot)}</span></div><div class="list">${g.items.map(m=>movRow(m, !!f.casa)).join('')}</div>`;
+  });
+  if(list.length > shown.length) h += `<button class="more tap" onclick="UI.mov.limit+=120;render()">Mostrar mais (${list.length-shown.length})</button>`;
+  return h;
+}
+
+/* ===================== ANÁLISE ===================== */
+function renderAnalise(r){
+  const casaId = r.q.casa ? parseInt(r.q.casa) : null;
+  const ano = r.q.ano || null;
+  const casaObj = casaId ? casaById(casaId) : null;
+  const t = totalsFor(casaId, ano);
+  const margem = t.rendimentos>0 ? t.resultado/t.rendimentos : 0;
+  const qa = ano ? `'${ano}'` : 'null';
+
+  let h = pageHead('Análise', `${casaObj ? esc(casaCurta(casaObj)) : 'Todas as casas'} · ${ano || 'todos os anos'}`, '#');
+  h += `<div class="filters"><div class="frow">
+    <select onchange="setQuery('analise',{casa:this.value, ano:${ano?`'${ano}'`:"''"}})" style="flex:1.4"><option value="">Todas as casas</option>${casasOrd().map(c=>`<option value="${c.id}" ${c.id===casaId?'selected':''}>${esc(casaCurta(c))}</option>`).join('')}</select>
+    <select onchange="setQuery('analise',{casa:'${casaId||''}', ano:this.value})"><option value="">Todos os anos</option>${years().slice().reverse().map(y=>`<option ${y===ano?'selected':''}>${y}</option>`).join('')}</select>
+  </div></div>`;
+
+  h += `<div class="grid">
+    <div class="w"><div class="wt">Rendimentos</div><div class="wv c-blue">${fmt0(t.rendimentos)}</div></div>
+    <div class="w"><div class="wt">Despesas</div><div class="wv c-orange">${fmt0(t.despesas)}</div></div>
+    <div class="w"><div class="wt">Resultado</div><div class="wv ${t.resultado>=0?'c-green':'c-orange'}">${fmt0(t.resultado)}</div></div>
+    <div class="w"><div class="wt">Margem</div><div class="wv c-purple">${fmtPct(margem)}</div></div>
+  </div>`;
+
+  // categorias
+  h += `<div class="sect">Detalhe por categoria</div>`;
+  const cats = Object.entries(t.porCategoria).sort((a,b)=>b[1]-a[1]);
+  const maxVal = Math.max(1, ...cats.map(c=>Math.abs(c[1])));
+  if(!cats.length) h += `<div class="list"><div class="empty">Sem dados para esta seleção.</div></div>`;
+  else {
+    h += `<div class="list">` + cats.map(([cat,val])=>{
+      const isDesp = CATEGORIAS.Despesa.includes(cat);
+      const color = isDesp ? 'var(--orange)' : 'var(--blue)';
+      const head = `<div class="ch"><span>${casaId?'':'<span class="chev">▶</span>'}${CAT_ICON[cat]||''} ${esc(cat)}</span><b>${fmt(val)}</b></div>
+        <div class="bar"><div style="width:${Math.abs(val)/maxVal*100}%;background:${color};"></div></div>`;
+      if(casaId) return `<div class="cat">${head}</div>`;
+      const porCasa = categoriaPorCasa(cat, ano);
+      const maxC = Math.max(1, ...porCasa.map(p=>Math.abs(p.valor)));
+      return `<div class="cat"><details><summary>${head}</summary><div class="sub-list">${
+        porCasa.map(p=>`<div class="sub-row tap" onclick="go('analise?casa=${p.casaId}${ano?'&ano='+ano:''}')">
+          <span class="n">${esc(p.nome)}</span>
+          <div class="bar" style="width:70px;height:6px;"><div style="width:${Math.abs(p.valor)/maxC*100}%;background:${color};opacity:.75"></div></div>
+          <span class="v">${fmt0(p.valor)}</span></div>`).join('') || '<div class="c-muted" style="font-size:12px;">Sem valores.</div>'
+      }</div></details></div>`;
+    }).join('') + `</div>`;
+  }
+
+  // evolução anual
+  if(!ano){
+    const ys = years();
+    const rArr = ys.map(y=>totalsFor(casaId,y).rendimentos), dArr = ys.map(y=>totalsFor(casaId,y).despesas);
+    h += `<div class="sect">Evolução anual</div>`;
+    h += `<div class="chart">${svgGroupedBarChart(ys, rArr, dArr, 'Rendimentos', 'Despesas')}
+      <div class="legend-inline"><span><i style="background:var(--blue)"></i>Rendimentos</span><span><i style="background:var(--orange)"></i>Despesas</span></div></div>`;
+    h += yearRows(casaId);
+  }
+
+  // comparação entre casas
+  if(!casaId){
+    h += `<div class="sect">Comparação entre casas · ${ano || 'todos os anos'}</div>`;
+    const cs = casasOrd();
+    const tots = cs.map(c=>totalsFor(c.id, ano));
+    const maxR = Math.max(1, ...tots.map(x=>x.rendimentos));
+    let totR=0, totD=0;
+    h += `<div class="list">` + cs.map((c,i)=>{
+      const tc = tots[i]; totR+=tc.rendimentos; totD+=tc.despesas;
+      const m = tc.rendimentos>0 ? tc.resultado/tc.rendimentos : 0;
+      return `<div class="row tap" onclick="go('analise?casa=${c.id}${ano?'&ano='+ano:''}')" style="display:block;">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;">
+          <div class="r1" style="flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(casaCurta(c))}</div>
+          <div style="font-weight:800;font-variant-numeric:tabular-nums;" class="${tc.resultado>=0?'c-green':'c-orange'}">${fmt0(tc.resultado)}</div>
+        </div>
+        <div class="bar" style="margin:7px 0 5px;height:6px;"><div style="width:${tc.rendimentos/maxR*100}%;background:${paletteColor(i)}"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;">
+          <span>↑ ${fmt0(tc.rendimentos)} · ↓ ${fmt0(tc.despesas)}</span><span>${fmtPct(m)}</span></div>
+      </div>`;
+    }).join('') + `<div class="row" style="display:flex;background:var(--card2);">
+      <div class="rm"><div class="r1">Total</div><div class="r2">↑ ${fmt0(totR)} · ↓ ${fmt0(totD)}</div></div>
+      <div class="rv">${fmt0(totR-totD)}<div class="sub">${fmtPct(totR>0?(totR-totD)/totR:0)}</div></div></div></div>`;
+  }
+
+  if(casaObj){
+    h += `<button class="btn sec tap" style="margin-top:16px;" onclick="go('casa/${casaId}')">🏠 Abrir ficha da casa</button>`;
+  }
+  return h;
+}
+
+function yearRows(casaId){
+  const ys = years(); let prev = null;
+  const rows = ys.map(y=>{
+    const t = totalsFor(casaId, y);
+    let g = '';
+    if(prev!==null && prev!==0){ const v=(t.resultado-prev)/Math.abs(prev); g = `<span class="${v>=0?'c-green':'c-orange'}">${fmtPct(v)}</span>`; }
+    prev = t.resultado;
+    return {y, t, g};
+  }).reverse();
+  return `<div class="list" style="margin-top:10px;">` + rows.map(({y,t,g})=>`<div class="row tap" onclick="go('analise?${casaId?'casa='+casaId+'&':''}ano=${y}')">
+    <div class="av" style="background:var(--card2);color:var(--text);font-size:13px;">${y.slice(2)}</div>
+    <div class="rm"><div class="r1">${y}</div><div class="r2">↑ ${fmt0(t.rendimentos)} · ↓ ${fmt0(t.despesas)}</div></div>
+    <div class="rv">${fmt0(t.resultado)}<div class="sub">${g||'&nbsp;'}</div></div></div>`).join('') + `</div>`;
+}
+
+/* ===================== RESUMO GERAL ===================== */
+function renderResumo(){
+  const ys = years(); const cs = casasOrd();
+  const perCasa = {}; cs.forEach(c=>perCasa[c.id] = totalsFor(c.id, null));
+  let totR=0, totD=0; cs.forEach(c=>{ totR += perCasa[c.id].rendimentos; totD += perCasa[c.id].despesas; });
+  let melhor=null, pior=null;
+  cs.forEach(c=>{ const r=perCasa[c.id].resultado;
+    if(!melhor || r>perCasa[melhor.id].resultado) melhor=c;
+    if(!pior || r<perCasa[pior.id].resultado) pior=c; });
+
+  let h = pageHead('Resumo geral', `${cs.length} casas · ${ys.length ? ys[0]+'–'+ys[ys.length-1] : 'sem dados'}`, '#');
+  h += `<div class="grid">
+    <div class="w"><div class="wt">Rendimentos</div><div class="wv c-blue">${fmt0(totR)}</div><div class="ws">histórico</div></div>
+    <div class="w"><div class="wt">Despesas</div><div class="wv c-orange">${fmt0(totD)}</div><div class="ws">histórico</div></div>
+    <div class="w"><div class="wt">Resultado</div><div class="wv ${(totR-totD)>=0?'c-green':'c-orange'}">${fmt0(totR-totD)}</div><div class="ws">margem ${totR>0?pct1((totR-totD)/totR):'—'}</div></div>
+    <div class="w"><div class="wt">Casas</div><div class="wv c-purple">${cs.length}</div><div class="ws">${ys.length} anos de dados</div></div>
+  </div>`;
+  if(melhor && pior && cs.length>1){
+    h += `<div class="grid" style="margin-top:10px;">
+      <div class="w tap" onclick="go('analise?casa=${melhor.id}')"><div class="wt"><span class="ic">🏆</span>Melhor</div><div class="wv" style="font-size:15px;">${esc(casaCurta(melhor))}</div><div class="ws c-green">${fmt0(perCasa[melhor.id].resultado)}</div></div>
+      <div class="w tap" onclick="go('analise?casa=${pior.id}')"><div class="wt"><span class="ic">🐢</span>Pior</div><div class="wv" style="font-size:15px;">${esc(casaCurta(pior))}</div><div class="ws c-orange">${fmt0(perCasa[pior.id].resultado)}</div></div>
+    </div>`;
+  }
+
+  // heatmap compacto
+  h += `<div class="sect">Resultado por casa e ano</div>`;
+  const mat = {}; let gmax = 1;
+  cs.forEach(c=>{ mat[c.id] = ys.map(y=>totalsFor(c.id,y).resultado); gmax = Math.max(gmax, ...mat[c.id].map(Math.abs)); });
+  const yTot = ys.map((y,i)=>cs.reduce((s,c)=>s+mat[c.id][i],0));
+  h += `<div class="chart" style="padding:10px 8px;overflow-x:auto;"><table class="heat"><thead><tr><th></th>${ys.map(y=>`<th class="tap" onclick="go('analise?ano=${y}')">${y.slice(2)}</th>`).join('')}<th>Total</th></tr></thead><tbody>` +
+    cs.map(c=>{
+      const row = mat[c.id]; const tot = row.reduce((a,b)=>a+b,0);
+      return `<tr><td class="nm tap" onclick="go('casa/${c.id}')">${esc(casaCurta(c))}</td>${row.map((v,i)=>{
+        const it = Math.min(1, Math.abs(v)/gmax);
+        const bg = v>=0 ? `rgba(47,111,79,${0.08+it*0.42})` : `rgba(179,69,44,${0.08+it*0.42})`;
+        return `<td class="tap" style="background:${bg}" onclick="go('analise?casa=${c.id}&ano=${ys[i]}')">${fmtK(v)}</td>`; }).join('')}<td style="background:var(--card2)">${fmtK(tot)}</td></tr>`;
+    }).join('') + `<tr class="tot"><td class="nm" style="color:var(--text)">Total</td>${yTot.map(v=>`<td>${fmtK(v)}</td>`).join('')}<td>${fmtK(yTot.reduce((a,b)=>a+b,0))}</td></tr></tbody></table>
+    <div class="note" style="margin-top:6px;">Valores em euros (k = milhares). Toca numa célula para ver o detalhe.</div></div>`;
+
+  // donut
+  h += `<div class="sect">Peso de cada casa no rendimento</div>`;
+  const dd = cs.map((c,i)=>({label:casaCurta(c), value: perCasa[c.id].rendimentos, color: paletteColor(i), id:c.id}));
+  h += `<div class="chart">${svgDonut(dd, 'Total rendimentos')}<div class="legend">` + dd.map(d=>`<div class="legend-item tap" onclick="go('casa/${d.id}')">
+      <span class="legend-sw" style="background:${d.color}"></span><span class="legend-lb">${esc(d.label)}</span>
+      <span class="legend-v">${totR>0 ? pct1(d.value/totR) : '0,0%'}</span></div>`).join('') + `</div></div>`;
+
+  // crescimento
+  h += `<div class="sect">Resultado total por ano</div>`;
+  h += `<div class="chart">${svgBarChartSingle(ys, ys.map(y=>totalsFor(null,y).resultado))}</div>`;
+  h += yearRows(null);
+  return h;
+}
+
+/* ===================== DEFINIÇÕES ===================== */
+function renderDefinicoes(){
+  let tam = '';
+  try{ tam = ((localStorage.getItem(STORAGE_KEY)||'').length/1024).toFixed(0) + ' KB'; }catch(e){ tam = '—'; }
+  let h = pageHead('Definições', 'Backup e dados', '#');
+  h += `<div class="list">
+    <div class="row tap" onclick="exportBackup()"><div class="av in">⬇️</div><div class="rm"><div class="r1">Exportar backup</div><div class="r2">Guarda um ficheiro JSON com todos os dados</div></div><span class="c-muted">›</span></div>
+    <div class="row tap" onclick="document.getElementById('fileImport').click()"><div class="av" style="background:var(--blue-l);color:var(--blue)">⬆️</div><div class="rm"><div class="r1">Importar backup</div><div class="r2">Substitui os dados atuais por um ficheiro JSON</div></div><span class="c-muted">›</span></div>
+  </div>`;
+  h += `<div class="sect">Dados</div><div class="list">
+    <div class="row"><div class="rm"><div class="r1">Casas</div></div><div class="rv">${DB.casas.length}</div></div>
+    <div class="row"><div class="rm"><div class="r1">Movimentos</div></div><div class="rv">${DB.movimentos.length}</div></div>
+    <div class="row"><div class="rm"><div class="r1">Alterações de renda</div></div><div class="rv">${DB.casas.reduce((s,c)=>s+c.historico.length,0)}</div></div>
+    <div class="row"><div class="rm"><div class="r1">Espaço usado</div></div><div class="rv">${tam}</div></div>
+  </div>`;
+  h += `<div class="note">Os dados ficam guardados só neste browser.<br>Exporta o backup com regularidade para não perderes histórico.<br>O formato do backup é o mesmo da versão anterior.</div>`;
+  return h;
+}
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `backup_rendas_${hoje()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  toast('Backup exportado');
+}
+document.getElementById('fileImport').addEventListener('change', (e)=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!data.casas || !data.movimentos) throw new Error('formato inválido');
+      if(!confirm('Importar este backup vai substituir todos os dados atuais. Continuar?')) return;
+      DB = migrar(data); saveDB();
+      UI.ano = defaultAno();
+      toast('Backup importado'); render();
+    }catch(err){ alert('Não foi possível ler este ficheiro como backup válido.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* ===================== BOTTOM SHEETS ===================== */
+function openSheet(html){
+  const s = document.getElementById('sheet');
+  s.innerHTML = `<div class="grab"></div>` + html;
+  s.scrollTop = 0;
+  document.getElementById('ov').classList.add('open');
+  s.classList.add('open');
+}
+function closeSheet(){
+  document.getElementById('ov').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+}
+document.getElementById('ov').addEventListener('click', closeSheet);
+// arrastar para baixo para fechar
+(function(){
+  const s = document.getElementById('sheet'); let y0=null, dy=0;
+  s.addEventListener('touchstart', e=>{ if(s.scrollTop<=0 && e.target.closest('.grab, h3, .hint')) { y0=e.touches[0].clientY; dy=0; s.style.transition='none'; } }, {passive:true});
+  s.addEventListener('touchmove', e=>{ if(y0===null) return; dy=Math.max(0,e.touches[0].clientY-y0); s.style.transform=`translateY(${dy}px)`; }, {passive:true});
+  s.addEventListener('touchend', ()=>{ if(y0===null) return; s.style.transition=''; s.style.transform=''; if(dy>90) closeSheet(); y0=null; });
+})();
+
+/* ---- Movimento ---- */
+function openMovSheet(id, pre){
+  if(!DB.casas.length){ toast('Adiciona primeiro uma casa'); return; }
+  pre = pre || {};
+  const m = id ? DB.movimentos.find(x=>x.id===id) : null;
+  const tipo = m ? m.tipo : (pre.tipo || 'Rendimento');
+  const casaId = m ? m.casaId : (pre.casaId || casasOrd()[0].id);
+  const valor = m ? m.valor : pre.valor;
+  openSheet(`
+    <h3>${m ? 'Editar movimento' : 'Novo movimento'}</h3>
+    <div class="hint">${m ? esc(casaCurtaId(m.casaId)) : 'Regista um rendimento ou uma despesa'}</div>
+    <input type="hidden" id="movId" value="${m?m.id:''}">
+    <div class="seg tipo" id="movTipo" style="margin-bottom:12px;">
+      <button data-v="Rendimento" class="${tipo==='Rendimento'?'on':''}" onclick="setMovTipo('Rendimento')">Rendimento</button>
+      <button data-v="Despesa" class="${tipo==='Despesa'?'on':''}" onclick="setMovTipo('Despesa')">Despesa</button>
+    </div>
+    <div class="field"><input type="text" inputmode="decimal" id="movValor" class="big-input" placeholder="0,00 €" value="${valor!=null && valor!=='' ? String(valor).replace('.',',') : ''}"></div>
+    <div class="field"><label>Casa</label><select id="movCasa" onchange="sugerirRenda()">${casasOrd().map(c=>`<option value="${c.id}" ${c.id===casaId?'selected':''}>${esc(casaCurta(c))}</option>`).join('')}</select></div>
+    <div class="frow">
+      <div class="field"><label>Categoria</label><select id="movCategoria" onchange="sugerirRenda()"></select></div>
+      <div class="field"><label>Data</label><input type="date" id="movData" value="${m ? m.data : (pre.data || hoje())}"></div>
+    </div>
+    <div class="field"><label>Descrição (opcional)</label><input type="text" id="movDescricao" placeholder="Notas adicionais" value="${m ? esc(m.descricao||'') : ''}"></div>
+    <div class="btns">
+      ${m ? `<button class="btn danger tap" style="flex:.6" onclick="deleteMov(${m.id})">Eliminar</button>` : `<button class="btn sec tap" style="flex:.6" onclick="closeSheet()">Cancelar</button>`}
+      <button class="btn tap" onclick="saveMov()">Guardar</button>
+    </div>`);
+  fillCategorias(tipo, m ? m.categoria : pre.categoria);
+  if(!m && valor==null) sugerirRenda();
+}
+function fillCategorias(tipo, sel){
+  const s = document.getElementById('movCategoria');
+  s.innerHTML = CATEGORIAS[tipo].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('');
+}
+function setMovTipo(t){
+  document.querySelectorAll('#movTipo button').forEach(b=>b.classList.toggle('on', b.dataset.v===t));
+  fillCategorias(t);
+  sugerirRenda();
+}
+function movTipoAtual(){ const b = document.querySelector('#movTipo button.on'); return b ? b.dataset.v : 'Rendimento'; }
+/* num movimento novo de Renda, preenche o valor com a renda em vigor */
+function sugerirRenda(){
+  if(document.getElementById('movId').value) return;
+  const v = document.getElementById('movValor');
+  const cat = document.getElementById('movCategoria').value;
+  if(cat === 'Renda'){
+    const c = casaById(parseInt(document.getElementById('movCasa').value));
+    const e = c && casaEstadoEm(c, document.getElementById('movData').value || hoje());
+    if(e && !e.vaga && (!v.value || v.dataset.auto==='1')){ v.value = String(e.renda).replace('.',','); v.dataset.auto='1'; }
+  } else if(v.dataset.auto==='1'){ v.value=''; v.dataset.auto=''; }
+}
+function saveMov(){
+  const id = document.getElementById('movId').value;
+  const casaId = parseInt(document.getElementById('movCasa').value);
+  const data = document.getElementById('movData').value;
+  const tipo = movTipoAtual();
+  const categoria = document.getElementById('movCategoria').value;
+  const descricao = document.getElementById('movDescricao').value.trim();
+  const valor = parseValor(document.getElementById('movValor').value);
+  if(!data || isNaN(valor)){ toast('Preenche a data e o valor'); return; }
+  if(id){ Object.assign(DB.movimentos.find(x=>x.id===parseInt(id)), {casaId, data, tipo, categoria, descricao, valor}); }
+  else DB.movimentos.push({id: DB.nextMovId++, casaId, data, tipo, categoria, descricao, valor});
+  saveDB(); closeSheet(); toast('Movimento guardado'); render();
+}
+function deleteMov(id){
+  if(!confirm('Eliminar este movimento?')) return;
+  DB.movimentos = DB.movimentos.filter(m=>m.id!==id);
+  saveDB(); closeSheet(); toast('Movimento eliminado'); render();
+}
+
+/* ---- Casa ---- */
+function openCasaSheet(id){
+  const c = id ? casaById(id) : null;
+  openSheet(`
+    <h3>${c ? 'Editar casa' : 'Nova casa'}</h3>
+    <div class="hint">${c ? 'Para mudar renda ou inquilino usa “Alteração” na ficha da casa — assim fica registado no histórico.' : 'Dados do imóvel e situação inicial.'}</div>
+    <input type="hidden" id="casaId" value="${c?c.id:''}">
+    <div class="field"><label>Nome do imóvel</label><input type="text" id="casaNome" placeholder="Ex: RUA DA LAGE Nº41, GUALTAR" value="${c?esc(c.nome):''}"></div>
+    <div class="field"><label>Morada (nome curto mostrado na app)</label><input type="text" id="casaMorada" placeholder="Ex: Rua da Lage nº41" value="${c?esc(c.morada||''):''}"></div>
+    ${c ? '' : `
+    <div class="field"><label>Inquilino inicial</label><input type="text" id="casaInquilino" placeholder="Nome do inquilino"></div>
+    <div class="frow">
+      <div class="field"><label>Renda mensal (€)</label><input type="text" inputmode="decimal" id="casaRenda" placeholder="0,00"></div>
+      <div class="field"><label>Em vigor desde</label><input type="date" id="casaDesde" value="${hoje()}"></div>
+    </div>`}
+    <div class="btns"><button class="btn sec tap" style="flex:.6" onclick="closeSheet()">Cancelar</button><button class="btn tap" onclick="saveCasa()">Guardar</button></div>`);
+}
+function saveCasa(){
+  const id = document.getElementById('casaId').value;
+  const nome = document.getElementById('casaNome').value.trim();
+  if(!nome){ toast('Indica o nome do imóvel'); return; }
+  const morada = document.getElementById('casaMorada').value.trim();
+  let novoId = null;
+  if(id){ const c = casaById(parseInt(id)); c.nome = nome; c.morada = morada; }
+  else {
+    const inquilino = document.getElementById('casaInquilino').value.trim();
+    const renda = parseValor(document.getElementById('casaRenda').value) || 0;
+    const desde = document.getElementById('casaDesde').value || hoje();
+    novoId = DB.nextCasaId++;
+    DB.casas.push({ id:novoId, nome, morada, historico:[{id: DB.nextHistId++, data: desde, renda, inquilino, nota:'Registo inicial', vaga:false}] });
+  }
+  saveDB(); closeSheet(); toast('Casa guardada');
+  if(novoId) go('casa/'+novoId); else render();
+}
+
+/* ---- Alteração de renda / inquilino ---- */
+function openHistSheet(casaId){
+  const c = casaById(casaId); const e = casaAtual(c);
+  openSheet(`
+    <h3>Nova alteração</h3>
+    <div class="hint">${esc(casaCurta(c))} · regista quando a renda ou o inquilino mudou. Uma data futura fica agendada.</div>
+    <input type="hidden" id="histCasaId" value="${casaId}">
+    <label class="check"><input type="checkbox" id="histVaga" onchange="toggleVaga()"> Casa fica vaga a partir desta data</label>
+    <div class="frow">
+      <div class="field"><label>Em vigor a partir de</label><input type="date" id="histData" value="${hoje()}"></div>
+      <div class="field"><label>Renda mensal (€)</label><input type="text" inputmode="decimal" id="histRenda" placeholder="0,00" value="${e && !e.vaga ? String(e.renda).replace('.',',') : ''}"></div>
+    </div>
+    <div class="field"><label>Inquilino</label><input type="text" id="histInquilino" placeholder="Nome do inquilino" value="${e && !e.vaga ? esc(e.inquilino||'') : ''}"></div>
+    <div class="field"><label>Nota (opcional)</label><input type="text" id="histNota" placeholder="Ex: novo contrato, atualização legal"></div>
+    <div class="btns"><button class="btn sec tap" style="flex:.6" onclick="closeSheet()">Cancelar</button><button class="btn tap" onclick="saveHist()">Adicionar</button></div>`);
+}
+function toggleVaga(){
+  const v = document.getElementById('histVaga').checked;
+  const r = document.getElementById('histRenda'), i = document.getElementById('histInquilino');
+  r.disabled = v; i.disabled = v;
+  if(v){ r.dataset.prev = r.value; i.dataset.prev = i.value; r.value='0'; i.value=''; }
+  else { r.value = r.dataset.prev||''; i.value = i.dataset.prev||''; }
+}
+function saveHist(){
+  const casaId = parseInt(document.getElementById('histCasaId').value);
+  const data = document.getElementById('histData').value;
+  const vaga = document.getElementById('histVaga').checked;
+  const renda = vaga ? 0 : parseValor(document.getElementById('histRenda').value);
+  const inquilino = vaga ? '' : document.getElementById('histInquilino').value.trim();
+  const nota = document.getElementById('histNota').value.trim();
+  if(!data || (!vaga && isNaN(renda))){ toast('Indica a data e a renda mensal'); return; }
+  casaById(casaId).historico.push({id: DB.nextHistId++, data, renda, inquilino, nota, vaga});
+  saveDB(); closeSheet();
+  toast(data > hoje() ? 'Alteração agendada' : 'Alteração registada'); render();
+}
+
+/* ===================== GRÁFICOS SVG ===================== */
+function svgGroupedBarChart(years, A, B, labelA, labelB){
+  const W = 340, H = 190, padL = 38, padB = 22, padT = 8, padR = 6;
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const maxVal = Math.max(1, ...A, ...B); const n = years.length || 1;
+  const gw = plotW/n, bw = Math.min(18, gw/2-4);
+  let s = '';
+  for(let g=0; g<=4; g++){
+    const y = padT + plotH - (g/4)*plotH;
+    s += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" style="stroke:var(--track)" stroke-width="1"/>`;
+    s += `<text x="${padL-5}" y="${y+3}" font-size="9" text-anchor="end" style="fill:var(--faint)">${fmtK(maxVal*g/4)}</text>`;
+  }
+  years.forEach((yr,i)=>{
+    const gx = padL + i*gw; const hA = A[i]/maxVal*plotH, hB = B[i]/maxVal*plotH;
+    s += `<rect x="${gx+gw/2-bw-1.5}" y="${padT+plotH-hA}" width="${bw}" height="${hA}" rx="3" style="fill:var(--blue)"><title>${labelA} ${yr}: ${fmt(A[i])}</title></rect>`;
+    s += `<rect x="${gx+gw/2+1.5}" y="${padT+plotH-hB}" width="${bw}" height="${hB}" rx="3" style="fill:var(--orange)"><title>${labelB} ${yr}: ${fmt(B[i])}</title></rect>`;
+    s += `<text x="${gx+gw/2}" y="${H-6}" font-size="10" text-anchor="middle" style="fill:var(--muted)">${yr}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${s}</svg>`;
+}
+function svgBarChartSingle(labels, values){
+  const W = 340, H = 170, padL = 8, padB = 22, padT = 18, padR = 8;
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const maxAbs = Math.max(1, ...values.map(Math.abs));
+  const anyNeg = values.some(v=>v<0);
+  const zeroY = anyNeg ? padT + plotH/2 : padT + plotH;
+  const span = anyNeg ? plotH/2 : plotH;
+  const n = values.length || 1, gw = plotW/n, bw = Math.min(34, gw-12);
+  let s = `<line x1="${padL}" y1="${zeroY}" x2="${W-padR}" y2="${zeroY}" style="stroke:var(--border)" stroke-width="1"/>`;
+  values.forEach((v,i)=>{
+    const x = padL + i*gw + gw/2 - bw/2; const h = Math.abs(v)/maxAbs*span;
+    const y = v>=0 ? zeroY-h : zeroY;
+    s += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="4" style="fill:${v>=0?'var(--accent)':'var(--orange)'}"><title>${labels[i]}: ${fmt(v)}</title></rect>`;
+    s += `<text x="${x+bw/2}" y="${v>=0?y-4:y+h+11}" font-size="9.5" font-weight="700" text-anchor="middle" style="fill:var(--muted)">${fmtK(v)}</text>`;
+    s += `<text x="${x+bw/2}" y="${H-5}" font-size="10" text-anchor="middle" style="fill:var(--muted)">${labels[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${s}</svg>`;
+}
+function polarToCartesian(cx,cy,r,a){ a=(a-90)*Math.PI/180; return {x:cx+r*Math.cos(a), y:cy+r*Math.sin(a)}; }
+function donutSlicePath(cx,cy,ro,ri,a0,a1){
+  a1 = Math.min(a1, a0+359.99);
+  const so=polarToCartesian(cx,cy,ro,a1), eo=polarToCartesian(cx,cy,ro,a0), si=polarToCartesian(cx,cy,ri,a0), ei=polarToCartesian(cx,cy,ri,a1);
+  const la = a1-a0<=180?0:1;
+  return `M ${so.x.toFixed(2)} ${so.y.toFixed(2)} A ${ro} ${ro} 0 ${la} 0 ${eo.x.toFixed(2)} ${eo.y.toFixed(2)} L ${si.x.toFixed(2)} ${si.y.toFixed(2)} A ${ri} ${ri} 0 ${la} 1 ${ei.x.toFixed(2)} ${ei.y.toFixed(2)} Z`;
+}
+function svgDonut(data, totalLabel){
+  const total = data.reduce((s,d)=>s+d.value,0) || 1; let a=0, p='';
+  data.forEach(d=>{ const sw = d.value/total*360; if(sw>0) p += `<path d="${donutSlicePath(100,100,92,58,a,a+sw)}" fill="${d.color}"><title>${esc(d.label)}: ${fmt(d.value)}</title></path>`; a+=sw; });
+  return `<svg viewBox="0 0 200 200" style="width:100%;max-width:210px;height:auto;display:block;margin:0 auto;">${p}
+    <text x="100" y="95" text-anchor="middle" font-size="11" style="fill:var(--muted)">${totalLabel}</text>
+    <text x="100" y="115" text-anchor="middle" font-size="15" font-weight="800" style="fill:var(--text)">${fmt0(total)}</text></svg>`;
+}
+
+/* ===================== ARRANQUE ===================== */
+render();
+</script>
+</body>
+</html>
