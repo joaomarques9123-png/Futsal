@@ -124,6 +124,17 @@ body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-se
 .ls-count-btn.disabled { opacity: 0.5; pointer-events: none; }
 .ls-count-btn.just-tapped { background: #dcefe3; }
 .rec-game-row { cursor:pointer; border-radius:6px; }
+.wi-table th { font-size:10px; color:var(--dim); font-weight:700; text-transform:uppercase; padding:6px 3px; border-bottom:1px solid var(--border); }
+.wi-table td { padding:5px 3px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.wi-rk { text-align:center; font-size:13px; font-weight:700; width:30px; } .wi-rk div { font-size:9px; line-height:1; }
+.wi-up { color:var(--scp-green); font-weight:800; } .wi-dn { color:var(--red); font-weight:800; }
+.wi-nm { font-size:13px; font-weight:700; } .wi-sub { display:flex; gap:3px; flex-wrap:wrap; margin-top:1px; }
+.wi-chip { font-size:9px; font-weight:800; padding:0 4px; border-radius:4px; } .wi-chip.w { background:#d9f0e1; color:#0a6b35; } .wi-chip.l { background:#fbe0e0; color:#b3261e; }
+.wi-miss { font-size:9px; color:var(--dim); }
+.wi-c { text-align:center; font-size:12px; white-space:nowrap; }
+.wi-btns { text-align:right; white-space:nowrap; } .wi-b { height:28px; min-width:32px; margin-left:3px; border-radius:7px; border:1px solid var(--border2); font-size:11px; font-weight:800; background:var(--surface); }
+.wi-b.w { color:#0a6b35; background:#e9f6ee; border-color:#9fd3b2; } .wi-b.l { color:#b3261e; background:#fdeeee; border-color:#efb3ae; } .wi-b.x { min-width:26px; }
+.wi-out { opacity:.5; } .wi-chg { background:#fffbe6; }
 .ea-team { border-bottom:1px solid var(--border); }
 .ea-team summary { list-style:none; display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:center; padding:8px 0; cursor:pointer; }
 .ea-team summary::-webkit-details-marker { display:none; }
@@ -1421,6 +1432,7 @@ select.st-in { width: auto; }
     <div class="home-card home-shortcut" onclick="navigateTo('settings-rules')"><span class="icon">🏆</span><span class="label">Champion rules</span></div>
     <div class="home-card home-shortcut" onclick="navigateTo('settings-seasons')"><span class="icon">📅</span><span class="label">Seasons</span></div>
     <div class="home-card home-shortcut" onclick="navigateTo('settings-ruletest')"><span class="icon">🧪</span><span class="label">Champion rule test</span></div>
+    <div class="home-card home-shortcut" onclick="navigateTo('settings-whatif')"><span class="icon">🔮</span><span class="label">What-if ranking</span></div>
   </div>
 </div>
 <div id="tab-settings-general" class="page">
@@ -1447,6 +1459,7 @@ select.st-in { width: auto; }
 </div>
 <div id="tab-settings-rules" class="page"><div id="rules-body"></div></div>
 <div id="tab-settings-seasons" class="page"><div id="seasons-body"></div></div>
+<div id="tab-settings-whatif" class="page"><div id="wi-body"></div></div>
 <div id="tab-settings-ruletest" class="page"><div id="rt-controls"></div><div id="rt-body"></div></div>
 
 <!-- Generic modal used for Save Game / Add-Edit Player / Edit Stats -->
@@ -2224,6 +2237,7 @@ const PAGE_TITLES = {
   'settings-rules':   'Champion Rules',
   'settings-seasons': 'Seasons',
   'settings-ruletest': 'Rule Test',
+  'settings-whatif':  'What-if Ranking',
   'more-stats':     'More Stats',
   'duos-menu':      'Duos',
   'duo-insights':   'Duo Insights',
@@ -2263,6 +2277,7 @@ function showPage(id) {
   if (id === 'elo-player') renderEloHistory();
   if (id === 'settings-seasons') renderSeasonsPage();
   if (id === 'settings-ruletest') { RT = null; renderRuleTest(); }
+  if (id === 'settings-whatif') renderWhatIf();
   if (id === 'home') renderHomeWidgets();
   if (id === 'log-stats-pick') renderLogStatsPick();
   if (id === 'stats') { gamesFilter = 1; renderStats(); }
@@ -7485,6 +7500,73 @@ function renderRuleTest(redrawControls = true) {
           <td style="font-weight:700">${p.name}</td><td style="text-align:center">${p.games}</td><td style="text-align:center">${p.w}</td><td style="text-align:center">${p.miss}</td>
           <td style="text-align:center;font-weight:700">${fmt(p)}</td></tr>`; }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--dim);padding:16px">No players</td></tr>'}</tbody>
     </table></div>`;
+}
+
+// ── Settings → What-if ranking: add hypothetical wins/losses and see the table (nothing is saved) ──
+let WI = {};          // { name: { w, l } }
+let WI_ELIG = false;  // 👑 eligible only
+function wiAdd(name, k, d) {
+  const o = WI[name] || (WI[name] = { w:0, l:0 });
+  o[k] = Math.max(0, o[k] + d);
+  if (!o.w && !o.l) delete WI[name];
+  renderWhatIf();
+}
+function wiReset(name) { if (name) delete WI[name]; else WI = {}; renderWhatIf(); }
+function wiFakeGames() {   // added results become extra games of the season (k-th result of each player = k-th extra game)
+  const seqs = {}; let K = 0;
+  Object.entries(WI).forEach(([n, o]) => { seqs[n] = Array(o.w).fill('W').concat(Array(o.l).fill('L')); K = Math.max(K, seqs[n].length); });
+  const out = [];
+  for (let k = 0; k < K; k++) {
+    const A = [], B = [];
+    Object.entries(seqs).forEach(([n, q]) => { if (q[k] === 'W') A.push(n); else if (q[k] === 'L') B.push(n); });
+    out.push({ id:'wi' + k, year:SELECTED_YEAR, teamA:A, teamB:B, winner:'A', events:[] });
+  }
+  return out;
+}
+function wiTable(games) {
+  const minG = minGamesFor(games);
+  const list = rankingTableFor(games, false, true);
+  const el = list.filter(p => p.games >= minG);
+  const ranks = competitionRanks(el, (a,b) => adjX(a) === adjX(b) && rankTieCmp(a,b) === 0);
+  el.forEach((p,i) => p.rank = ranks[i]);
+  list.forEach(p => { p.elig = p.games >= minG; if (!p.elig) p.rank = null; });
+  return { list, minG };
+}
+function renderWhatIf() {
+  const el = document.getElementById('wi-body'); if (!el) return;
+  withSeasonRule(SELECTED_YEAR, () => {
+    const base = wiTable(GAMES), fake = wiFakeGames(), sim = wiTable(GAMES.concat(fake));
+    const bRank = {}; base.list.forEach(p => bRank[p.name] = p.rank);
+    // players with no games yet can also be added
+    const names = new Set(sim.list.map(p => p.name));
+    let rows = sim.list.slice();
+    rows.sort((a,b) => (a.rank ? 0 : 1) - (b.rank ? 0 : 1) || (a.rank && b.rank ? a.rank - b.rank : adjX(b) - adjX(a)));
+    if (WI_ELIG) rows = rows.filter(p => p.elig);
+    const added = Object.values(WI).reduce((t,o) => t + o.w + o.l, 0);
+    const isPts = CUR_RULE.rule === 'falta';
+    const fmt = p => isPts ? p.pts.toFixed(1) : p.adjExact.toFixed(1) + '%';
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div style="flex:1;font-size:11px;color:var(--dim)">${SELECTED_YEAR} · ${RULE_INFO[seasonCfg(SELECTED_YEAR).rule].name} · min ${sim.minG} games${fake.length ? ' · +' + fake.length + ' game' + (fake.length > 1 ? 's' : '') : ''}<br>${added ? `<b style="color:var(--text)">${added} result${added>1?'s':''} added</b> — nothing is saved` : 'Tap <b>+V</b> / <b>+D</b> to add wins or losses'}</div>
+        <button class="ls-ib ${WI_ELIG?'active':''}" onclick="WI_ELIG=!WI_ELIG;renderWhatIf()" title="Eligible only">👑</button>
+        <button class="ls-ib" onclick="wiReset()" ${added?'':'disabled'} title="Reset all">↺</button>
+      </div>
+      <div class="card" style="padding:2px 6px"><table class="wi-table" style="width:100%;border-collapse:collapse">
+        <thead><tr><th>#</th><th style="text-align:left">Player</th><th>V/J</th><th>${isPts?'Pts':CUR_RULE.rule==='pen'?'Score':'Adj%'}</th><th></th></tr></thead>
+        <tbody>${rows.map(p => {
+          const o = WI[p.name] || { w:0, l:0 }, br = bRank[p.name];
+          const d = (p.rank && br) ? br - p.rank : null;
+          const mv = !p.rank ? '' : br == null ? '<span class="wi-up">new</span>' : d > 0 ? `<span class="wi-up">▲${d}</span>` : d < 0 ? `<span class="wi-dn">▼${-d}</span>` : '';
+          const chips = (o.w ? `<span class="wi-chip w">+${o.w}V</span>` : '') + (o.l ? `<span class="wi-chip l">+${o.l}D</span>` : '');
+          const q = JSON.stringify(p.name).replace(/"/g,'&quot;');
+          return `<tr class="${p.elig?'':'wi-out'}${(o.w||o.l)?' wi-chg':''}">
+            <td class="wi-rk">${p.rank ? (p.rank <= 3 ? rankMedal(p.rank) : p.rank) : '—'}<div>${mv}</div></td>
+            <td><div class="wi-nm">${p.name}</div><div class="wi-sub">${chips}${p.elig ? '' : `<span class="wi-miss">needs ${sim.minG - p.games} more</span>`}</div></td>
+            <td class="wi-c">${p.w}/${p.games}</td>
+            <td class="wi-c"><b>${fmt(p)}</b></td>
+            <td class="wi-btns"><button class="wi-b w" onclick="wiAdd(${q},'w',1)">+V</button><button class="wi-b l" onclick="wiAdd(${q},'l',1)">+D</button>${(o.w||o.l)?`<button class="wi-b x" onclick="wiReset(${q})">↺</button>`:''}</td></tr>`;
+        }).join('')}</tbody></table></div>`;
+  });
 }
 
 // ── Settings → Stats to collect ──
