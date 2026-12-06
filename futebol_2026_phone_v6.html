@@ -499,6 +499,10 @@ body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-se
 .ps-ax { position:relative; display:flex; justify-content:space-between; font-size:11.5px; padding:2px 2px 4px; background:linear-gradient(var(--border2),var(--border2)) no-repeat left bottom/100% 2px; }
 .ps-ax span { color:var(--muted); } .ps-ax b { font-weight:700; }
 .ps-ax i { position:absolute; left:0; bottom:0; height:2px; background:var(--scp-green); border-radius:1px; }
+.ps-rk { font-size:9px; font-weight:800; color:var(--muted); background:var(--surface2); border-radius:4px; padding:0 4px; margin-left:5px; vertical-align:2px; }
+.ps-rk.top { color:#fff; background:var(--scp-green); }
+.ps-ax-leg { font-size:9.5px; color:var(--dim); margin-top:2px; }
+.ps-ax-leg .y { display:inline-block; width:9px; height:9px; border-radius:2px; background:rgba(255,216,77,.55); border:1px solid #f2c200; vertical-align:-1px; margin-right:2px; }
 .ps-mini { font-size:10px; color:var(--dim); font-weight:700; width:34px; flex-shrink:0; }
 .ps-mrow { display:flex; align-items:center; gap:4px; margin-bottom:2px; }
 .ps-mrow .ps-m12 { flex:1; }
@@ -8079,15 +8083,16 @@ function psPlayerMetrics(name) {
   };
 }
 
-function psRadarSvg(vals) {
+function psRadarSvg(vals, mid) {
   const cx=80, cy=78, R0=58;
   const pt=(i,k)=>{const a=-Math.PI/2+i*Math.PI/3;return [(cx+k*Math.cos(a)).toFixed(1),(cy+k*Math.sin(a)).toFixed(1)];};
   const labels=['W%','G','A','R','%G', SHARE_MODE?'Att':'ELO'];
   let s='';
   [.25,.5,.75,1].forEach(k=>{ s+='<polygon points="'+labels.map((_,i)=>pt(i,R0*k).join(',')).join(' ')+'" fill="none" stroke="var(--border2)" stroke-width="1"/>'; });
+  if (mid) s+='<polygon points="'+labels.map((_,i)=>pt(i,R0*mid).join(',')).join(' ')+'" fill="#ffd84d" fill-opacity="0.4" stroke="#f2c200" stroke-width="1"/>';
   s+='<polygon points="'+vals.map((v,i)=>pt(i,R0*Math.max(v,0.03)).join(',')).join(' ')+'" fill="var(--scp-green)" fill-opacity="0.22" stroke="var(--scp-green)" stroke-width="2"/>';
   labels.forEach((l,i)=>{ const [x,y]=pt(i,R0+11); s+='<text x="'+x+'" y="'+(+y+4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)" font-family="Barlow,sans-serif">'+l+'</text>'; });
-  return '<svg viewBox="0 0 160 156" style="width:100%;max-width:170px;display:block" role="img" aria-label="Radar compared with the best of the group">'+s+'</svg>';
+  return '<svg viewBox="0 0 160 156" style="width:100%;max-width:170px;display:block" role="img" aria-label="Radar: position among eligible players">'+s+'</svg>';
 }
 
 function psNameLink(n) {
@@ -8129,11 +8134,17 @@ function buildPlayerProfileHtml(name, statCard, sectionLabel) {
   const keys=['wp','gpg','apg','rpg','share', SHARE_MODE?'att':'elo'];
   group.forEach(m => m.att = (m.games||0)/Math.max(1,GAMES.length)*100); me.att = me.games/Math.max(1,GAMES.length)*100;
   const mx={}; keys.forEach(k=>{ mx[k]=Math.max(...group.map(m=>m[k]), me[k], 0.0001); });
-  const radarVals = keys.map(k=>Math.min(1, me[k]/mx[k]));
+  // Radar & bars = position among the 👑 eligible players (1st = full, last = small), not % of the best
+  const eligGroup = PLAYER_STATS.filter(p=>!p.name.startsWith('Outro') && p.games>=minG && p.name!==name).map(p=>{ const m = psPlayerMetrics(p.name); m.att = (m.games||0)/Math.max(1,GAMES.length)*100; return m; });
+  const nGroup = eligGroup.length + 1;
+  const ranks = keys.map(k => 1 + eligGroup.filter(m => m[k] > me[k] + 1e-9).length);
+  const radarVals = ranks.map(r => nGroup > 1 ? (nGroup - r + 1) / nGroup : 1);
+  const midRank = Math.ceil(nGroup / 2), midVal = (nGroup - midRank + 1) / nGroup;   // middle of the table (yellow)
   const axisRows = [
     ['Win %', Math.round(me.wp)+'%'], ['Goals/g', me.gpg.toFixed(2)], ['Assists/g', me.apg.toFixed(2)],
     ['Recov./g', me.rpg.toFixed(2)], ['% team goals', Math.round(me.share)+'%'], SHARE_MODE ? ['Attendance', Math.round(me.att)+'%'] : ['ELO', Math.round(elo)]
-  ].map((r,i)=>'<div class="ps-ax"><span>'+r[0]+'</span><b>'+r[1]+'</b><i style="width:'+Math.round(radarVals[i]*100)+'%"></i></div>').join('');
+  ].map((r,i)=>'<div class="ps-ax"><span>'+r[0]+'</span><b>'+r[1]+'<sup class="ps-rk'+(ranks[i]<=3?' top':'')+'">'+ranks[i]+'º</sup></b><i style="width:'+Math.round(radarVals[i]*100)+'%"></i></div>').join('')
+    + '<div class="ps-ax-leg">Bar = position among '+nGroup+' 👑 eligible players · <span class="y"></span>middle of the table ('+midRank+'º)</div>';
 
   // Months: Jan–Dec, future months "–"
   const now = new Date();
@@ -8190,8 +8201,7 @@ function buildPlayerProfileHtml(name, statCard, sectionLabel) {
       + '<div class="ps-pred-txt">'+Math.round(me.wp)+'% vs '+Math.round(pred)+'% predicted'
       + (verdict ? ' <span style="background:'+verdict[2]+';color:'+verdict[1]+'">'+verdict[0]+' '+(dev>0?'+':'')+dev.toFixed(0)+'pp</span>' : '')+'</div></div>' : '')
     // Radar + axis values side by side
-    + sectionLabel('Compared with the group · bar = % of the best')
-    + '<div class="ps-radar-row">'+psRadarSvg(radarVals)+'<div class="ps-axes">'+axisRows+'</div></div>'
+    + '<div class="ps-radar-row" style="margin-top:16px">'+psRadarSvg(radarVals, midVal)+'<div class="ps-axes">'+axisRows+'</div></div>'
     // Form
     + sectionLabel('Form')
     + '<div style="display:flex;gap:3px;align-items:center;margin-bottom:6px"><span class="ps-mini">Last 10</span>'+last10.map(pill).join('')+'</div>'
