@@ -437,14 +437,15 @@ function migrateTx(t) {
   return out;
 }
 
-function mergeRubricas(saved) {
+function mergeRubricas(saved, migrate = true) {
   const result = { Gasto: [...DEFAULT_RUBRICAS.Gasto], Rendimento: [...DEFAULT_RUBRICAS.Rendimento], Neutro: [...DEFAULT_RUBRICAS.Neutro] };
   if (!saved) return result;
   Object.keys(result).forEach(cat => {
     const ordered = [];
     (saved[cat] || []).forEach(r => {
-      const name = RUBRICA_MIGRATION[r] || r;
-      if (!ordered.includes(name) && (!RUBRICA_MIGRATION[r] || result[cat].includes(name))) ordered.push(name);
+      const mapped = migrate ? RUBRICA_MIGRATION[r] : undefined;
+      const name = mapped || r;
+      if (!ordered.includes(name) && (!mapped || result[cat].includes(name))) ordered.push(name);
     });
     const retired = saved._retired || [];
     result[cat].forEach(r => { if (!ordered.includes(r) && !retired.includes(r)) ordered.push(r); });
@@ -883,7 +884,7 @@ async function readSheetRows(file) {
 
 function serializeState(transactions, rubricas, evoMonths, debts, people, settings) {
   return {
-    version: 1,
+    version: 2,
     savedAt: new Date().toISOString(),
     transactions: transactions.map(t => ({ ...t, date: t.date.toISOString() })),
     rubricas,
@@ -896,8 +897,8 @@ function serializeState(transactions, rubricas, evoMonths, debts, people, settin
 
 function deserializeState(saved) {
   return {
-    transactions: (saved.transactions || []).map(t => migrateTx({ ...t, date: new Date(t.date) })),
-    rubricas: mergeRubricas(saved.rubricas),
+    transactions: (saved.transactions || []).map(t => (saved.version >= 2 ? { ...t, date: new Date(t.date), detail: t.detail || "" } : migrateTx({ ...t, date: new Date(t.date) }))),
+    rubricas: mergeRubricas(saved.rubricas, !(saved.version >= 2)),
     evoMonths: saved.evoMonths || null,
     debts: saved.debts || null,
     people: saved.people || null,
