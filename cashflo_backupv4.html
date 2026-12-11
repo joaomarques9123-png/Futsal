@@ -766,7 +766,10 @@ function defaultAccounts() {
   ];
 }
 
+function isoDay(d) { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; }
+function isOpeningTx(t) { return t.rubrica === "Saldo Inicial" || t.source === "abertura"; }
 function openingBalanceTx(accountId, accountName, saldoInicial) {
+  return null;
   const value = parseNumber(saldoInicial);
   if (!value) return null;
   const date = new Date(2026, 4, 31);
@@ -1358,14 +1361,9 @@ function App() {
   }
   function saveOpeningBalance(account, valueStr, dateStr) {
     const value = valueStr === "" ? 0 : parseNumber(valueStr);
-    setTransactions(prev => {
-      const rest = prev.filter(t => !(t.account === account && t.rubrica === "Saldo Inicial"));
-      if (!value) return rest;
-      const date = new Date((dateStr || "2026-05-31") + "T12:00:00");
-      return [...rest, { id: `opening-${account}`, date, dateStr: formatDateDisplay(date), month: monthKey(date), description: "Saldo Inicial", normDesc: normalizeDesc("saldo inicial"),
-        value, account, category: "Neutro", rubrica: "Saldo Inicial", note: "Saldo Inicial", detail: "", suggested: false, source: "abertura" }];
-    });
+    setSettings(prev => { const ob = { ...(prev.openingBalances || {}) }; if (!value) delete ob[account]; else ob[account] = { value, date: dateStr || "2026-05-31" }; return { ...prev, openingBalances: ob }; });
   }
+
   function renameRubrica(cat, oldN, newN) {
     const rn = x => (x === oldN ? newN : x);
     setRubricas(prev => {
@@ -1392,23 +1390,35 @@ function App() {
     });
   }
   const rubricaUsage = useMemo(() => { const u = {}; analyticTx.forEach(t => { if (t.rubrica) { const k = `${t.category}|${t.rubrica}`; u[k] = (u[k] || 0) + 1; } }); return u; }, [analyticTx]);
-  const balanceTx = useMemo(() => transactions.filter(t => !excludedAccounts.includes(t.account)), [transactions, excludedAccounts]);
+  const openings = settings.openingBalances || {};
+  const afterOpening = t => { const op = openings[t.account]; return !op || isoDay(t.date) > op.date; };
+  const balanceTx = useMemo(() => transactions.filter(t => !excludedAccounts.includes(t.account) && !isOpeningTx(t) && afterOpening(t)), [transactions, excludedAccounts, openings]);
+  useEffect(() => {
+    const ops = transactions.filter(isOpeningTx);
+    if (!ops.length) return;
+    setSettings(prev => { const ob = { ...(prev.openingBalances || {}) }; ops.forEach(t => { if (!ob[t.account]) ob[t.account] = { value: t.value, date: isoDay(t.date) }; }); return { ...prev, openingBalances: ob }; });
+    setTransactions(prev => prev.filter(t => !isOpeningTx(t)));
+  }, [transactions]);
   const allAccounts = useMemo(() => {
     const map = {};
     accounts.forEach(a => { if (a.name) map[a.name] = map[a.name] || { name: a.name, saldo: 0, count: 0, last: null }; });
+    Object.entries(openings).forEach(([n, op]) => { const m = map[n] || (map[n] = { name: n, saldo: 0, count: 0, last: null }); m.saldo += op.value || 0; });
     transactions.forEach(t => {
+      if (isOpeningTx(t)) return;
       const m = map[t.account] || (map[t.account] = { name: t.account, saldo: 0, count: 0, last: null });
-      m.saldo += t.value; m.count += 1;
-      if (t.source !== "abertura" && (!m.last || t.date > m.last)) m.last = t.date;
+      if (afterOpening(t)) m.saldo += t.value;
+      m.count += 1;
+      if (!m.last || t.date > m.last) m.last = t.date;
     });
     return Object.values(map).sort((x, y) => y.count - x.count);
-  }, [transactions, accounts]);
+  }, [transactions, accounts, openings]);
 
   const accountBalances = useMemo(() => {
     const map = new Map();
+    Object.entries(openings).forEach(([n, op]) => { if (!excludedAccounts.includes(n) && op.value) map.set(n, op.value); });
     balanceTx.forEach(t => { map.set(t.account, (map.get(t.account) || 0) + t.value); });
     return Array.from(map.entries()).map(([account, saldo]) => ({ account, saldo }));
-  }, [balanceTx]);
+  }, [balanceTx, openings, excludedAccounts]);
 
   const lastDateByAccount = useMemo(() => {
     const map = {};
@@ -1420,19 +1430,21 @@ function App() {
   }, [transactions]);
 
   const accountBalanceEvolution = useMemo(() => {
-    const accs = Array.from(new Set(balanceTx.map(t => t.account)));
+    const accs = Array.from(new Set([...balanceTx.map(t => t.account), ...Object.keys(openings).filter(n => !excludedAccounts.includes(n) && openings[n].value)]));
     const result = {};
     accs.forEach(acc => {
-      let running = 0;
+      let running = 0; let opened = false;
+      const op = openings[acc];
       result[acc] = {};
       months.forEach(m => {
+        if (op && !opened && op.date.slice(0, 7) <= m) { running += op.value || 0; opened = true; }
         const sum = balanceTx.filter(t => t.account === acc && t.month === m).reduce((s, t) => s + t.value, 0);
         running += sum;
         result[acc][m] = running;
       });
     });
     return result;
-  }, [balanceTx, months]);
+  }, [balanceTx, months, openings, excludedAccounts]);
 
   const saldoMonths = useMemo(() => {
     let list = months;
@@ -1726,7 +1738,7 @@ function App() {
             <div className="grid grid-cols-2 gap-3">
               <HomeTile icon={Download} label="Dados e backup" stat="Importar / exportar" hue="indigo" onClick={() => setStep("settings_data")} />
               <HomeTile icon={ListChecks} label="Rubricas" stat={`${rubricas.Gasto.length + rubricas.Rendimento.length + rubricas.Neutro.length} rubricas · ícones e ordem`} hue="violet" onClick={() => setStep("settings_rubricas")} />
-              <HomeTile icon={RicTrendUp} label="Saldos iniciais" stat={`${allAccounts.filter(a => transactions.some(t => t.account === a.name && t.rubrica === "Saldo Inicial")).length} de ${allAccounts.length} contas definidas`} hue="emerald" onClick={() => setStep("settings_opening")} />
+              <HomeTile icon={RicTrendUp} label="Saldos iniciais" stat={`${Object.keys(openings).length} de ${allAccounts.length} contas definidas`} hue="emerald" onClick={() => setStep("settings_opening")} />
               <HomeTile icon={Wallet} label="Contas" stat={`${allAccounts.length} contas · ${allAccounts.filter(a => !excludedAccounts.includes(a.name)).length} no saldo`} hue="sky" onClick={() => setStep("settings_accounts")} />
             </div>
             <div className="bg-white border border-stone-200 rounded-2xl p-3 text-xs text-stone-500 space-y-0.5">
@@ -1775,7 +1787,7 @@ function App() {
         )}
 
         {step === "settings_opening" && (
-          <OpeningBalancesView accounts={allAccounts} transactions={transactions} onSave={saveOpeningBalance} excluded={excludedAccounts} onToggleExcluded={n => setSettings(prev => ({ ...prev, excludedAccounts: (prev.excludedAccounts || []).filter(x => x !== n) }))} />
+          <OpeningBalancesView accounts={allAccounts} transactions={transactions} openings={openings} onSave={saveOpeningBalance} excluded={excludedAccounts} onToggleExcluded={n => setSettings(prev => ({ ...prev, excludedAccounts: (prev.excludedAccounts || []).filter(x => x !== n) }))} />
         )}
 
         {step === "settings_accounts" && (
@@ -3940,7 +3952,7 @@ function RubricasManager({ rubricas, setRubricas, style, setStyle, usage, hidden
   );
 }
 
-function OpeningBalancesView({ accounts, transactions, onSave, excluded, onToggleExcluded }) {
+function OpeningBalancesView({ accounts, transactions, openings, onSave, excluded, onToggleExcluded }) {
   const [extra, setExtra] = useState([]);
   const [newName, setNewName] = useState("");
   const [drafts, setDrafts] = useState({});
@@ -3948,11 +3960,11 @@ function OpeningBalancesView({ accounts, transactions, onSave, excluded, onToggl
   const names = Array.from(new Set([...accounts.map(a => a.name), ...extra]));
   const iso = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
   const info = name => {
-    const op = transactions.find(t => t.account === name && t.rubrica === "Saldo Inicial");
-    const others = transactions.filter(t => t.account === name && t.rubrica !== "Saldo Inicial");
+    const op = openings[name];
+    const others = transactions.filter(t => t.account === name && !isOpeningTx(t));
     const first = others.length ? others.reduce((a, t) => (t.date < a ? t.date : a), others[0].date) : null;
     const def = first ? new Date(first.getFullYear(), first.getMonth(), first.getDate() - 1) : new Date(2026, 4, 31);
-    return { value: op ? String(op.value).replace(".", ",") : "", date: op ? iso(op.date) : iso(def) };
+    return { value: op ? String(op.value).replace(".", ",") : "", date: op ? op.date : iso(def) };
   };
   const cur = name => drafts[name] || info(name);
   const commit = (name, patch) => {
