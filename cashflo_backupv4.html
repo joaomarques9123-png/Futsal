@@ -785,6 +785,7 @@ function openingBalanceTx(accountId, accountName, saldoInicial) {
 
 function buildAccountTransactions(a) {
   const out = [];
+  const stamp = a.loadStamp || "f";
   for (let i = a.headerRowIdx + 1; i < a.rawRows.length; i++) {
     const row = a.rawRows[i];
     if (!row || row.every(c => c === "" || c == null)) continue;
@@ -802,7 +803,7 @@ function buildAccountTransactions(a) {
       value = parseNumber(row[a.valueCol]);
     }
     out.push({
-      id: `${a.id}-${i}`, date, dateStr: formatDateDisplay(date), month: monthKey(date),
+      id: `${a.id}-${stamp}-${i}`, date, dateStr: formatDateDisplay(date), month: monthKey(date),
       description: String(descRaw).trim(), normDesc: normalizeDesc(descRaw),
       value, account: a.name || "Conta", category: "", rubrica: "", note: "", detail: "", suggested: false, source: "atual"
     });
@@ -917,9 +918,18 @@ function serializeState(transactions, rubricas, evoMonths, debts, people, settin
   };
 }
 
+function uniqueIds(list) {
+  const seen = new Set();
+  return list.map(t => {
+    if (!seen.has(t.id)) { seen.add(t.id); return t; }
+    let k = 2; while (seen.has(`${t.id}~${k}`)) k++;
+    const id = `${t.id}~${k}`; seen.add(id);
+    return { ...t, id };
+  });
+}
 function deserializeState(saved) {
   return {
-    transactions: (saved.transactions || []).map(t => (saved.version >= 2 ? { ...t, date: new Date(t.date), detail: t.detail || "" } : migrateTx({ ...t, date: new Date(t.date) }))),
+    transactions: uniqueIds(saved.transactions || []).map(t => (saved.version >= 2 ? { ...t, date: new Date(t.date), detail: t.detail || "" } : migrateTx({ ...t, date: new Date(t.date) }))),
     rubricas: mergeRubricas(saved.rubricas, !(saved.version >= 2)),
     evoMonths: saved.evoMonths || null,
     debts: saved.debts || null,
@@ -1033,7 +1043,8 @@ function App() {
     const apply = (saved, initial) => {
       const { transactions: tx, rubricas: rub, evoMonths: em, debts: sd, people: pp, settings: sg } = deserializeState(saved);
       lastSavedRef.current = saved.savedAt || "";
-      skipSaveRef.current = true;
+      const rawIds = (saved.transactions || []).map(t => t.id);
+      skipSaveRef.current = new Set(rawIds).size === rawIds.length;
       if (tx.length > 0) {
         setTransactions(tx);
         if (initial) {
@@ -1111,7 +1122,7 @@ function App() {
     const headerCells = (rows[headerRowIdx] || []).map(c => String(c));
     const g = guessColumns(headerCells);
     setAccounts(prev => prev.map(a => a.id === id ? {
-      ...a, rawRows: rows, headerRowIdx, headerCells,
+      ...a, rawRows: rows, loadStamp: Date.now().toString(36), headerRowIdx, headerCells,
       dateCol: g.date, descCol: g.desc, valueCol: g.value, debitCol: g.debit, creditCol: g.credit,
       useSeparate: g.value === -1 && g.debit !== -1, confirmed: false
     } : a));
@@ -1193,7 +1204,7 @@ function App() {
       const sug = lookup[t.normDesc];
       return sug ? { ...t, category: sug.category, rubrica: sug.rubrica, note: sug.note, suggested: true } : t;
     });
-    const merged = [...transactions, ...withSuggestions];
+    const merged = uniqueIds([...transactions, ...withSuggestions]);
     setTransactions(merged);
     setAccounts(prev => prev.map(a => a.confirmed ? {
       ...a, rawRows: null, headerRowIdx: 0, headerCells: [],
