@@ -2930,12 +2930,12 @@ function normalizedAverages(gastoTx, months, sugg) {
     const k = `${t.rubrica || "Outros"}|${(t.note || "").trim() || "(sem descrição)"}`;
     if (!byKey[k]) byKey[k] = { rub: t.rubrica || "Outros", note: (t.note || "").trim() || "(sem descrição)", mensal: 0, per: [], perN: 0, rows: [] };
     const v = -t.value; byKey[k].rows.push(t);
-    if (f === "m1") byKey[k].mensal += v; else { byKey[k].per.push(v); byKey[k].perN = Math.max(byKey[k].perN, FREQ_BY_ID[f].n); }
+    const n = FREQ_BY_ID[f].n || 1;
+    byKey[k].monthly = (byKey[k].monthly || 0) + v / Math.max(n, N);
+    if (f === "m1") byKey[k].mensal += v; else { byKey[k].per.push(v); byKey[k].perN = Math.max(byKey[k].perN, n); }
   });
   return Object.values(byKey).map(x => {
-    const perAvg = x.per.length ? x.per.reduce((s, v) => s + v, 0) / x.per.length : 0;
-    const monthly = x.mensal / N + (x.perN ? perAvg / x.perN : 0);
-    return { ...x, monthly, kind: x.perN ? (x.mensal ? "misto" : "periodico") : "mensal" };
+    return { ...x, monthly: x.monthly || 0, kind: x.perN ? (x.mensal ? "misto" : "periodico") : "mensal" };
   }).filter(x => x.monthly >= 0.5);
 }
 
@@ -3181,7 +3181,7 @@ function PadraoView({ page, setStep, transactions, setTransactions, months, rubr
           );
         })}
       </div>
-      <p className="text-stone-400 px-1" style={{ fontSize: 10 }}>Mensais = média dos meses escolhidos (ou o valor do mês, se escolheres um só). Periódicos = valor médio ÷ frequência (ex: anual de 300 → 25/mês). Extras ficam de fora.</p>
+      <p className="text-stone-400 px-1" style={{ fontSize: 10 }}>Cada entrada conta pelo valor ÷ a sua frequência (anual de 109 → 9/mês), ou ÷ nº de meses escolhidos se for maior. Somam-se todas as entradas. Extras ficam de fora.</p>
       {modal && <MovementsModal title={modal.title} subtitle={modal.subtitle} rows={modal.rows} onClose={() => setModal(null)} />}
     </div>
   );
