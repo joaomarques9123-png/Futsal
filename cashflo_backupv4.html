@@ -676,7 +676,7 @@ function expandSplits(list) {
   const out = [];
   list.forEach(t => {
     if (Array.isArray(t.splits) && t.splits.length > 1) {
-      t.splits.forEach((p, i) => out.push({ ...t, id: `${t.id}#${i}`, parentId: t.id, value: p.value, category: p.category, rubrica: p.rubrica, note: p.note || "", detail: p.detail || "", splits: undefined }));
+      t.splits.forEach((p, i) => out.push({ ...t, id: `${t.id}#${i}`, parentId: t.id, value: p.value, category: p.category, rubrica: p.rubrica, note: p.note || "", detail: p.detail || "", freq: p.freq || t.freq, splits: undefined }));
     } else out.push(t);
   });
   return out;
@@ -2958,8 +2958,14 @@ function PadraoView({ page, setStep, transactions, setTransactions, months, rubr
   const { cur, complete } = budgetMonthsInfo(transactions, months);
   const gasto = useMemo(() => expandSplits(transactions).filter(t => t.category === "Gasto"), [transactions]);
   const sugg = useMemo(() => buildFreqSuggestions(gasto), [gasto]);
-  const setFreq = (ids, f) => setTransactions(prev => prev.map(t => ids.has(t.id) ? { ...t, freq: f } : t));
-  const ownId = t => t.parentId || t.id;
+  const applyFreqMap = mp => setTransactions(prev => prev.map(t => {
+    let n = t;
+    if (mp[t.id]) n = { ...n, freq: mp[t.id] };
+    if (Array.isArray(t.splits) && t.splits.length > 1 && t.splits.some((_, i) => mp[`${t.id}#${i}`])) n = { ...n, splits: t.splits.map((p, i) => (mp[`${t.id}#${i}`] ? { ...p, freq: mp[`${t.id}#${i}`] } : p)) };
+    return n;
+  }));
+  const setFreq = (ids, f) => { const mp = {}; ids.forEach(id => { mp[id] = f; }); applyFreqMap(mp); };
+  const ownId = t => t.id;
   const rubOrder = rubricas.Gasto || [];
   const ordRub = (a, b) => { const i = rubOrder.indexOf(a), j = rubOrder.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); };
 
@@ -2989,7 +2995,7 @@ function PadraoView({ page, setStep, transactions, setTransactions, months, rubr
     const total = T.mensal + T.periodico + T.extra;
     const toggle = id => setSel(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
     const selectRub = (list, allSel) => setSel(p => { const n = new Set(p); list.forEach(t => allSel ? n.delete(ownId(t)) : n.add(ownId(t))); return n; });
-    const confirmRub = list => { const mp = {}; list.filter(t => !t.freq).forEach(t => { mp[ownId(t)] = effFreq(t, sugg); }); setTransactions(prev => prev.map(t => (mp[t.id] ? { ...t, freq: mp[t.id] } : t))); };
+    const confirmRub = list => { const mp = {}; list.filter(t => !t.freq).forEach(t => { mp[ownId(t)] = effFreq(t, sugg); }); applyFreqMap(mp); };
     return (
       <div className="space-y-2.5 pb-20">
         <select value={m} onChange={e => { setMonth(e.target.value); setSel(new Set()); setOpenRub(null); }} className="w-full border border-indigo-300 bg-indigo-50 text-indigo-700 rounded-lg px-3 py-2 text-sm font-semibold">
@@ -3667,7 +3673,7 @@ function TransactionModal({ tx, rubricas, noteIndex, detailIndex, onAddRubrica, 
   const total = Math.abs(tx.value);
   const sgn = tx.value < 0 ? -1 : 1;
   const initialParts = Array.isArray(tx.splits) && tx.splits.length > 1
-    ? tx.splits.map(p => ({ key: Math.random().toString(36).slice(2), category: p.category, rubrica: p.rubrica, note: p.note || "", detail: p.detail || "", value: String(Math.abs(p.value)).replace(".", ",") }))
+    ? tx.splits.map(p => ({ key: Math.random().toString(36).slice(2), freq: p.freq, category: p.category, rubrica: p.rubrica, note: p.note || "", detail: p.detail || "", value: String(Math.abs(p.value)).replace(".", ",") }))
     : null;
   const [splitMode, setSplitMode] = useState(!!initialParts);
   const [parts, setParts] = useState(initialParts || []);
@@ -3709,7 +3715,7 @@ function TransactionModal({ tx, rubricas, noteIndex, detailIndex, onAddRubrica, 
 
   function confirm() {
     if (splitMode) {
-      const sp = parts.map(p => ({ category: p.category, rubrica: p.rubrica, note: p.note.trim(), detail: p.detail.trim(), value: sgn * Math.abs(parseNumber(p.value)) }));
+      const sp = parts.map(p => ({ category: p.category, rubrica: p.rubrica, note: p.note.trim(), detail: p.detail.trim(), value: sgn * Math.abs(parseNumber(p.value)), ...(p.freq && p.category === "Gasto" ? { freq: p.freq } : {}) }));
       onConfirm({ splits: sp, category: sp[0].category, rubrica: sp[0].rubrica, note: sp[0].note, detail: sp[0].detail });
     } else {
       onConfirm({ splits: null, category, rubrica, note: note.trim(), detail: detail.trim(), freq: category === "Gasto" ? (freq || undefined) : undefined });
