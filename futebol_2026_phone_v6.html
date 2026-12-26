@@ -4890,6 +4890,60 @@ function renderGoalAnalysis() {
     { tabLabel: 'Longest drought', previewHtml: prev(droughts[0] && gref(droughts[0].g), droughts[0] ? mmss(droughts[0].v) + ' without scoring' : ''),
       body: desc('Longest spell a team went without scoring — from kick-off, between its goals, or until the end (final whistle if added in ⏱ Add minutes, otherwise the last goal).') + all(droughts, (x, r) => line(r, `Team ${x.side} <span class="s">${x.team.slice(0,3).join(', ')}${x.team.length>3?'…':''}</span>`, mmss(x.v), '', `${gref(x.g)} · ${mmss(x.from)} → ${mmss(x.to)}${x.open ? (x.hasEnd ? ' (until the end)' : ' (no more goals)') : ''}`, x.g, x.from)) }
   ]));
+  // ── ⏱️ minutes per goal / assist & 🥶 longest spell without scoring (per player)
+  //    only games where every goal has a minute; game length = final whistle (or last event)
+  const fullT = timed.filter(({s}) => s.every(e => typeof e.t === 'number'));
+  const mp = {};
+  const M = p => mp[p] = mp[p] || { name:p, min:0, g:0, a:0, n:0 };
+  fullT.forEach(({g,s}) => {
+    const lastT = Math.max(0, ...((g.events||[]).filter(e => typeof e.t === 'number').map(e => e.t)), ...s.map(e => e.t));
+    const len = (typeof g.gameEnd === 'number' && g.gameEnd >= lastT) ? g.gameEnd : lastT;
+    if (!len) return;
+    [...g.teamA, ...g.teamB].filter(real).forEach(p => { const x = M(p); x.min += len / 60; x.n++; });
+    s.forEach(e => { if (e.key === 'goals' && real(e.player)) M(e.player).g++; });
+    (g.events||[]).forEach(e => { if (e.key === 'assists' && real(e.player)) M(e.player).a++; });
+  });
+  const mpArr = Object.values(mp).filter(x => x.n >= 3);
+  const per = k => mpArr.filter(x => (k === 'ga' ? x.g + x.a : x[k]) > 0)
+    .map(x => ({ ...x, v: x.min / (k === 'ga' ? x.g + x.a : x[k]), c: k === 'ga' ? x.g + x.a : x[k] })).sort((a,b) => a.v - b.v);
+  const perLine = (arr, unit) => all(arr, (x, r) => line(r, nameLink(x.name), Math.round(x.v) + "'", '', `${x.c} ${unit} in ${Math.round(x.min)}' · ${x.n} games`));
+  const pg = per('g'), pa = per('a'), pga = per('ga');
+  const mpDesc = desc(`Minutes needed for each one, in the ${fullT.length} games with minutes (players with 3+ of those games). Lower is better.`);
+  tiles.push(categoryTile('⏱️', 'Minutes per goal', [
+    { tabLabel: 'Goals', previewHtml: prev(pg[0] && pg[0].name, pg[0] ? '1 goal every ' + Math.round(pg[0].v) + "'" : ''), body: mpDesc + perLine(pg, 'goals') },
+    { tabLabel: 'Assists', body: mpDesc + perLine(pa, 'assists') },
+    { tabLabel: 'G+A', body: mpDesc + perLine(pga, 'goals + assists') }
+  ]));
+  const dry = [], dryNow = [];
+  const players = [...new Set(fullT.flatMap(({g}) => [...g.teamA, ...g.teamB]).filter(real))];
+  const ord = fullT.slice().sort((a,b) => GAMES.indexOf(a.g) - GAMES.indexOf(b.g));
+  players.forEach(p => {
+    let run = 0, from = null, best = null, games = 0, bestGames = 0;
+    ord.forEach(({g,s}) => {
+      if (![...g.teamA, ...g.teamB].includes(p)) return;
+      const lastT = Math.max(0, ...s.map(e => e.t));
+      const len = (typeof g.gameEnd === 'number' && g.gameEnd >= lastT) ? g.gameEnd : lastT;
+      let t0 = 0; if (!from) from = { g, t:0 }; games++;
+      s.filter(e => e.key === 'goals' && e.player === p).forEach(e => {
+        run += e.t - t0;
+        if (!best || run > best.v) best = { v: run, from, to: { g, t: e.t }, games };
+        run = 0; t0 = e.t; from = { g, t: e.t }; games = 1;
+      });
+      run += Math.max(0, len - t0);
+    });
+    if (best) dry.push({ name: p, ...best });
+    if (from && run > 0) { dryNow.push({ name: p, v: run, from, games }); if (!best || run > best.v) dry.push({ name: p, v: run, from, to: null, games }); }
+  });
+  const byName = {}; dry.forEach(x => { if (!byName[x.name] || x.v > byName[x.name].v) byName[x.name] = x; });
+  const dryArr = Object.values(byName).filter(x => (mp[x.name]||{}).n >= 3).sort((a,b) => b.v - a.v);
+  const nowArr = dryNow.filter(x => (mp[x.name]||{}).n >= 3).sort((a,b) => b.v - a.v);
+  const dLine = arr => all(arr, (x, r) => line(r, nameLink(x.name), Math.round(x.v/60) + "'", '',
+    `${gref(x.from.g)} ${mmss(x.from.t)} → ${x.to ? gref(x.to.g) + ' ' + mmss(x.to.t) : 'still going'} · ${x.games} game${x.games>1?'s':''}`, x.from.g, x.from.t));
+  tiles.push(categoryTile('🥶', 'Longest without scoring', [
+    { tabLabel: 'Longest', previewHtml: prev(dryArr[0] && dryArr[0].name, dryArr[0] ? Math.round(dryArr[0].v/60) + "' without a goal" : ''),
+      body: desc('Longest time each player went without scoring, counting only the minutes he was on the pitch (games with minutes), across games.') + dLine(dryArr) },
+    { tabLabel: 'Current', body: desc('Minutes since each player\'s last goal (games with minutes).') + dLine(nowArr) }
+  ]));
   // ── 🤝 partnerships
   const pArr = Object.entries(pairs).map(([k,v]) => { const [a,b] = k.split('|'); return { a, b, v }; }).sort((x,y) => y.v-x.v);
   tiles.push(categoryTile('🤝', 'Partnerships', [
