@@ -1126,10 +1126,11 @@ select.st-in { width: auto; }
     <button class="rk-btn rk-sq" onclick="openChampionsHistory()" title="Champions">🏆</button>
   </div>
   <div style="display:flex;align-items:center;gap:8px;margin:2px 2px 10px">
-    <span style="font-size:10px;color:var(--dim);font-weight:700">J1</span>
+    <select id="rk-from" class="rk-sel" style="flex:0 0 auto;width:auto;padding:2px 4px;font-size:11px;font-weight:700" onchange="rankingFromFilter=parseInt(this.value)||1;renderStats()" title="From jornada"></select>
     <input type="range" id="rk-slider" min="1" max="1" value="1" step="1" style="flex:1;accent-color:var(--scp-green)" oninput="rkSlide(this.value)">
     <span id="rk-slider-max" style="font-size:10px;color:var(--dim);font-weight:700">J1</span>
   </div>
+  <div id="rk-range-note" style="display:none;margin:-4px 2px 8px;font-size:11px;color:var(--text);background:#fff6cc;border:1px solid #f2c200;border-radius:8px;padding:5px 9px"></div>
   <div class="card" id="rk-swipe" style="padding:18px;position:relative;touch-action:pan-y">
     <div id="rk-toast" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--scp-green);color:#fff;font-weight:800;font-family:'Barlow Condensed',sans-serif;font-size:16px;padding:4px 14px;border-radius:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;white-space:nowrap"></div>
     <div class="table-wrap">
@@ -3256,6 +3257,9 @@ function _renderStats() {
     const mx = document.getElementById('rk-slider-max'); if (mx) mx.textContent = 'J' + chrono.length;
   }
   window._rkChrono = chrono;
+  if (rankingFromFilter > chrono.length) rankingFromFilter = 1;
+  const fsel = document.getElementById('rk-from');
+  if (fsel) { fsel.innerHTML = chrono.map((g,i) => `<option value="${i+1}">${i ? 'J'+(i+1) : 'J1'}</option>`).join(''); fsel.value = String(rankingFromFilter); }
   let filteredGames;
   if (rankingGameFilter !== 'all') {
     filteredGames = chrono.slice(0, rankingGameFilter);
@@ -3264,19 +3268,30 @@ function _renderStats() {
     filteredGames = rankingMonthFilter === 'all' ? chrono : chrono.filter(g => g.month <= rankingMonthFilter);
   }
 
+  // 📅 range: only games from jornada X — the players who count stay those eligible today (real season)
+  const rangeOn = rankingFromFilter > 1;
+  if (rangeOn) filteredGames = filteredGames.filter(g => chrono.indexOf(g) >= rankingFromFilter - 1);
+  const rnote = document.getElementById('rk-range-note');
+  if (rnote) { rnote.style.display = rangeOn ? '' : 'none';
+    if (rangeOn) { const toN = rankingGameFilter === 'all' ? chrono.length : rankingGameFilter;
+      rnote.innerHTML = `📅 Only games <b>J${rankingFromFilter} → J${toN}</b> (${filteredGames.length} games)${minPct ? ' · 👑 = players who count for the title today' : ''} <span style="float:right;cursor:pointer;font-weight:800" onclick="rankingFromFilter=1;renderStats()">✕</span>`; } }
   const totalFiltered = filteredGames.length;
   if (!totalFiltered) { tbody.innerHTML = '<tr><td colspan="10" style="color:var(--dim);font-style:italic;padding:12px">No games for selected period.</td></tr>'; return; }
 
-  const current = rankingTableFor(filteredGames, minPct);
+  const eligToday = rangeOn ? new Set(rankingTableFor(chrono, true).map(p => p.name)) : null;
+  const rangeTable = gs => { const l = rankingTableFor(gs, false).filter(p => !minPct || eligToday.has(p.name));
+    const r = competitionRanks(l, (a,b) => (statsSortKey === 'wr' ? (a.w/a.games === b.w/b.games) : (adjX(a) === adjX(b))) && rankTieCmp(a,b) === 0);
+    l.forEach((p,i) => p.rank = r[i]); return l; };
+  const current = rangeOn ? rangeTable(filteredGames) : rankingTableFor(filteredGames, minPct);
   // Previous "jornada" = same period without its last game → position change per player
-  const prevGames = filteredGames.slice(0, -1);
+  const prevGames = (rangeOn && filteredGames.length < 2) ? [] : filteredGames.slice(0, -1);
   const prevRank = {};
   let dropped = [];
   if (prevGames.length) {
-    const prevList = rankingTableFor(prevGames, minPct);
+    const prevList = rangeOn ? rangeTable(prevGames) : rankingTableFor(prevGames, minPct);
     const curNames = new Set(current.map(p => p.name));
     // players who were in the ranking last jornada but no longer have enough games
-    if (minPct) dropped = prevList.filter(p => !curNames.has(p.name));
+    if (minPct && !rangeOn) dropped = prevList.filter(p => !curNames.has(p.name));
     // positions compared only among players present in both jornadas (someone leaving doesn't make you "climb")
     const byWr = statsSortKey === 'wr';
     const kept = prevList.filter(p => curNames.has(p.name));
@@ -3356,6 +3371,7 @@ function rankingTableFor(games, minPct, forceScore) {
 }
 
 let rankingGameFilter = 'all'; // 'all' or 1-based game number within the year
+let rankingFromFilter = 1;     // first jornada counted (1 = whole season)
 function setRankingGame(val) {
   const n = parseInt(val, 10);
   rankingGameFilter = isNaN(n) ? 'all' : n;
@@ -4416,7 +4432,7 @@ function goalItemsHtml(items) {
   return items.map(it => {
     const has = !!it.eid, yt = has && it.g.youtube && it.t != null;
     const star = (!has || it.og || noStar) ? ''
-      : ro ? `<span style="width:30px;text-align:center">${it.best?'⭐':''}</span>`
+      : ro ? `<button type="button" onclick="event.stopPropagation();myFavToggle(this,'${it.g.id}|${it.eid}')" style="width:30px;border:none;background:none;font-size:15px;cursor:pointer;padding:0">${myFavs().includes(it.g.id+'|'+it.eid)?'❤️':'🤍'}</button>`
       : `<button type="button" onclick="event.stopPropagation();glStar(this,'${it.g.id}','${it.eid}')" style="width:30px;border:none;background:none;font-size:16px;cursor:pointer;padding:0">${it.best?'⭐':'☆'}</button>`;
     return `<div class="di-row" style="cursor:pointer;align-items:center;${has?'':'opacity:.55'}" onclick="${yt ? `openYouTubeAt('${it.g.id}',${it.t})` : `openGameDetail('${it.g.id}')`}">
       <span style="min-width:38px;font-weight:800;color:var(--scp-green);font-family:'Barlow Condensed',sans-serif;font-size:15px">#${it.n}</span>
@@ -4453,9 +4469,35 @@ function bgRow(c, right, opts) {
   opts = opts || {};
   const yt = c.g.youtube && typeof c.e.t === 'number';
   return `<div class="di-row" style="align-items:center;${opts.hl?'background:var(--amber-bg);border-radius:8px;':''}${opts.click?'cursor:pointer':''}"${opts.click?` onclick="${opts.click}"`:''}>
-    <span class="nm" style="font-weight:600">${c.e.player}<span class="s" style="display:block;font-weight:400">#${c.g.id.slice(-3)} · ${c.g.date} · ${typeof c.e.t==='number'?fmtMinute(c.e.t):'–'}${c.e.assist?' · 🎯 '+c.e.assist:''} · ${c.e.A}–${c.e.B}</span></span>
+    <span class="nm" style="font-weight:600"><span style="color:var(--scp-green);font-family:'Barlow Condensed',sans-serif;font-weight:800">${goalNum(c.key) ? '#' + goalNum(c.key) + ' ' : ''}</span>${dn(c.e.player)}<span class="s" style="display:block;font-weight:400">J${c.g.id.slice(-3)} · ${c.g.date} · ${typeof c.e.t==='number'?fmtMinute(c.e.t):'–'}${c.e.assist?' · 🎯 '+dn(c.e.assist):''} · ${c.e.A}–${c.e.B}</span></span>
     ${right||''}
+    <button type="button" class="btn" style="padding:4px 8px;margin-left:6px" title="Copy goal number" onclick="event.stopPropagation();copyText(goalCopyText('${c.key}'),this)">📋</button>
     <button type="button" class="btn" style="padding:4px 10px;margin-left:6px" ${yt?`onclick="event.stopPropagation();openYouTubeAt('${c.g.id}',${c.e.t})"`:'disabled'}>▶</button></div>`;
+}
+let _gnCache = null, _gnAt = 0;
+function goalNum(key) {   // fixed season number of a goal (same as the Goals list)
+  if (!_gnCache || Date.now() - _gnAt > 3000) { _gnCache = {}; seasonGoals().forEach(it => { if (it.eid) _gnCache[it.g.id + '|' + it.eid] = it.n; }); _gnAt = Date.now(); }
+  return _gnCache[key] || null;
+}
+function goalCopyText(key) {
+  const [gid, eid] = String(key).split('|');
+  const it = seasonGoals().find(x => x.g.id === gid && x.eid === eid); if (!it) return '';
+  return `⚽ Golo #${it.n} · ${dn(it.player)} · J${it.g.id.slice(-3)} (${it.g.date.split(' ').slice(0,2).join(' ')})${it.t != null ? ' · ' + fmtMinute(it.t) : ''}`;
+}
+function copyText(txt, btn) {
+  const done = () => { if (btn) { const o = btn.textContent; btn.textContent = '✅'; setTimeout(() => btn.textContent = o, 1200); } };
+  try { navigator.clipboard.writeText(txt).then(done, () => fallback()); } catch (e) { fallback(); }
+  function fallback() { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { prompt('Copy:', txt); } t.remove(); }
+}
+// ❤️ favourites of the viewer (brother app): kept only on his phone
+const MY_FAV_KEY = 'f26_my_fav_goals';
+function myFavs() { try { return JSON.parse(localStorage.getItem(MY_FAV_KEY) || '[]'); } catch (e) { return []; } }
+function myFavToggle(btn, key) {
+  let f = myFavs(); const i = f.indexOf(key);
+  if (i >= 0) f.splice(i, 1); else f.push(key);
+  try { localStorage.setItem(MY_FAV_KEY, JSON.stringify(f)); } catch (e) {}
+  if (btn) btn.textContent = f.includes(key) ? '❤️' : '🤍';
+  if (document.getElementById('tab-best-goals')?.classList.contains('active')) renderBestGoals();
 }
 function bgSet(stage) { bgStage = stage; renderBestGoals(); }
 function bgPickMonth(m, key) { if (BROTHER_MODE) return; const b = bgState(); b.monthly[m] = b.monthly[m] === key ? undefined : key; if (!b.monthly[m]) delete b.monthly[m]; bgClean(); saveState(); renderBestGoals(); }
@@ -4485,10 +4527,16 @@ function renderBestGoals() {
   const months = BG_MONTHS.filter(m => cands.some(c => c.month === m));
   const mw = months.map(m => b.monthly[m]).filter(Boolean).map(bgFind).filter(Boolean);
   const fin = b.finalists.map(bgFind).filter(Boolean);
-  const stages = [['cand','⭐ Candidates',cands.length],['month','🗓️ Month',mw.length+'/'+months.length],['final','🎯 Finalists',fin.length+'/4'],['year','🏆 Year',b.winner?'✓':'–']];
+  const isBro = typeof BROTHER_MODE !== 'undefined' && BROTHER_MODE;
+  const favs = myFavs().map(bgFind).filter(Boolean);
+  const stages = [...(isBro ? [['fav','❤️ My favourites',favs.length]] : []), ['cand','⭐ Candidates',cands.length],['month','🗓️ Month',mw.length+'/'+months.length],['final','🎯 Finalists',fin.length+'/4'],['year','🏆 Year',b.winner?'✓':'–']];
   let html = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${stages.map(([k,l,n]) => `<button type="button" class="btn${bgStage===k?' btn-primary':''}" style="flex:1 1 40%;padding:8px 6px" onclick="bgSet('${k}')">${l} <span style="opacity:.7">${n}</span></button>`).join('')}</div>`;
   const card = (title, body, sub) => `<div class="di-card" style="margin-bottom:10px">${title?`<div style="font-weight:700;margin-bottom:6px">${title}</div>`:''}${body}${sub?`<div class="di-sub" style="margin-top:6px">${sub}</div>`:''}</div>`;
-  if (bgStage === 'cand') {
+  if (bgStage === 'fav') {
+    html += card('❤️ My favourite goals', favs.length ? favs.map(c => bgRow(c, `<button type="button" class="btn" style="padding:4px 8px" onclick="event.stopPropagation();myFavToggle(null,'${c.key}')">❤️</button>`)).join('')
+      + `<button type="button" class="btn btn-primary" style="width:100%;margin-top:10px" onclick="copyText(myFavs().map(goalCopyText).filter(Boolean).join('\\n'),this)">📋 Copy all my favourites</button>`
+      : '<div class="di-sub">Tap 🤍 next to any goal in the Goals list to add it here.</div>', 'Only on this phone. Use 📋 to send the goal numbers to João.');
+  } else if (bgStage === 'cand') {
     html += months.length ? months.map(m => card(m + ' ' + bgYear(), cands.filter(c => c.month === m).map(c => bgRow(c, (BROTHER_MODE ? '<span>⭐</span>' : `<button type="button" class="btn" style="padding:4px 8px" onclick="event.stopPropagation();bgUnstar('${c.key}')">⭐</button>`))).join(''))).join('')
       : card('', '<div class="di-sub">No candidates yet.</div>');
   } else if (bgStage === 'month') {
