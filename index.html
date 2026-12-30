@@ -4837,11 +4837,18 @@ function renderGoalAnalysis() {
       if (e.key !== 'goals' || !real(e.player)) return;
       const x = S(e.player); x.tot++; e.before>0 ? x.win++ : e.before<0 ? x.lose++ : x.draw++;
       const d = D(e.player);
-      if (e.before === -1) d.eq++;
-      if (e.before === 0) d.ahead++;
+      // equaliser / ahead: only in the last 10 minutes (final whistle)
+      const finW = (typeof g.gameEnd === 'number' && g.gameEnd >= endT) ? g.gameEnd : endT;
+      const last10 = typeof e.t === 'number' && finW && e.t >= finW - 600;
+      if (e.before === -1 && last10) d.eq++;
+      if (e.before === 0 && last10) d.ahead++;
       if (i === 0) d.opener++;
-      if (e.side === wSide && wCount === lGoals+1) d.winner++;
-      if (typeof e.t === 'number' && endT && e.t >= endT-600 && Math.abs(e.before) <= 1) d.late++;
+      // decisive: breaks a tie (0-0 counts) for the winner and the other team never scores again;
+      // if the game ends by more than 1, only when scored in the last 10 minutes (final whistle)
+      if (e.side === wSide && e.before === 0 && (wSide === 'A' ? e.B : e.A) === lGoals) {
+        const fin = (typeof g.gameEnd === 'number' && g.gameEnd >= endT) ? g.gameEnd : endT;
+        if (Math.abs(fA - fB) === 1 || (typeof e.t === 'number' && fin && e.t >= fin - 600)) d.winner++;
+      }
       if (e.assist && real(e.assist)) { const k = e.assist+'|'+e.player; pairs[k] = (pairs[k]||0)+1; }
     });
     if (wSide) { let worst = 0, at = ''; s.forEach(e => { const diff = wSide==='A' ? e.A-e.B : e.B-e.A; if (diff < worst) { worst = diff; at = e.A+'–'+e.B; } });
@@ -4852,12 +4859,12 @@ function renderGoalAnalysis() {
   });
 
   // ── 🎯 decisive goals: one tab per type, full list
-  const cols = [['winner','Win','The goal that decided the win.'],['ahead','Ahead','Put the team in front, from a draw.'],['eq','Equaliser','Made it level, from one goal down.'],['opener','1st goal','Opened the score.'],['late','Late','In the last 10′ of a close game (±1).']];
+  const cols = [['winner','Decisive','Broke a tie (0-0 included) and the other team never scored again. If the game ended by more than 1 goal, only counts when scored in the last 10 minutes.'],['ahead','Ahead','Put the team in front from a draw, in the last 10 minutes.'],['eq','Equaliser','Made it level from one goal down, in the last 10 minutes.'],['opener','1st goal','Opened the score.']];
   const decTabs = cols.map(([k,l,d]) => {
     const arr = Object.values(dec).filter(x => x[k] > 0).sort((a,b) => b[k]-a[k] || a.name.localeCompare(b.name));
     return { tabLabel: l, k, arr, body: desc(d) + all(arr, (x, r) => line(r, nameLink(x.name), x[k], x[k]===1?'goal':'goals')) };
   });
-  decTabs[0].previewHtml = prev(decTabs[0].arr[0] && decTabs[0].arr[0].name, decTabs[0].arr[0] ? decTabs[0].arr[0].winner + ' winning goals' : '');
+  decTabs[0].previewHtml = prev(decTabs[0].arr[0] && decTabs[0].arr[0].name, decTabs[0].arr[0] ? decTabs[0].arr[0].winner + ' decisive goal' + (decTabs[0].arr[0].winner === 1 ? '' : 's') : '');
   tiles.push(categoryTile('🎯', 'Decisive goals', decTabs));
 
   // ── 📊 score at the moment of the goal
