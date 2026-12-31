@@ -824,7 +824,7 @@ select.st-in { width: auto; }
 <div id="tab-home" class="page active" style="padding:0 0 24px">
   <div id="home-top-bar">
     <div class="home-title">FUTEBOL <span id="br-title-year">2026</span></div>
-    <div style="text-align:right"><select id="br-year" class="rk-sel" onchange="brSetYear(this.value)" style="font-weight:700"></select><div id="br-updated" style="font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap"></div></div>
+    <div style="text-align:right"><select id="br-lang" class="rk-sel" onchange="setLang(this.value)" style="font-weight:700;margin-right:6px;width:auto"><option value="pt">🇵🇹 PT</option><option value="en">🇬🇧 EN</option></select><select id="br-year" class="rk-sel" onchange="brSetYear(this.value)" style="font-weight:700"></select><div id="br-updated" style="font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap"></div></div>
   </div>
 
   <div class="home-grid">
@@ -1437,6 +1437,7 @@ select.st-in { width: auto; }
 </div>
 <div id="tab-settings-general" class="page">
   <div class="card st-list">
+    <div class="st-row"><span>🌐 Language / Idioma</span><select id="settings-lang" class="st-in" style="width:auto" onchange="setLang(this.value)"><option value="en">English</option><option value="pt">Português</option></select></div>
     <div class="st-row"><span>📅 Season</span><select id="settings-year" class="st-in" onchange="setSelectedYear(this.value)"></select></div>
     <div class="st-row"><span>⚖️ ELO K-factor</span><input type="number" id="settings-kfactor" min="1" max="100" class="st-in" onchange="setKFactor(this.value)"></div>
     <div class="st-row"><span><span style="color:var(--scp-gold)">★</span> Star if ELO above</span><input type="number" id="settings-star-gold" min="0" max="3000" step="10" class="st-in" onchange="setStarElo('gold',this.value)"></div>
@@ -7453,6 +7454,7 @@ function renderHomeWidgets() {
 }
 
 function renderSettingsTab() {
+  { const ls = document.getElementById('settings-lang'); if (ls) ls.value = (typeof LANG !== 'undefined' ? LANG : 'en'); }
   const el = document.getElementById('settings-summary');
   if (el) {
     el.innerHTML = `${ALL_PLAYERS.length} players · ${GAMES_ALL_YEARS.length} games · ${GOAL_STATS.length ? [...new Set(GOAL_STATS.map(r=>r.gameId))].length : 0} filmed`;
@@ -8974,6 +8976,7 @@ function shareSetYear(v) { setSelectedYear(v); shareRenderYearSelect(); }
 const BLOCKED_FNS = ['openEditPlayerModal','openAddPlayerModal','deletePlayer','openEditGameStats','confirmSaveGameStats','deleteGame','openSaveGameModal','confirmSaveGame','setGameYouTube','openAddMinutes','saveAddMinutes','openAddPaymentModal','openEditPaymentModal','deletePayment','openStatsConfigModal','openMotmFormulaModal','importJsonBackup','resetAppData','lsPickGame','tlAdjust'];
 BLOCKED_FNS.forEach(f => { if (typeof window[f] === 'function') window[f] = function(){}; });
 function brRenderYear() {
+  { const ls = document.getElementById('br-lang'); if (ls) ls.value = (typeof LANG !== 'undefined' ? LANG : 'en'); }
   const sel = document.getElementById('br-year'); if (!sel) return;
   const years = [...new Set(GAMES_ALL_YEARS.map(g => g.year))].sort((a,b) => b-a);
   sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
@@ -9021,6 +9024,139 @@ if (_hadStoredData) {
   navigateTo('upload');
 }
 }
+</script>
+<script>
+// ══════════════════════════════════════════
+// 🌐 LANGUAGE — English (default) / Português. Translates the screen text on the fly.
+// ══════════════════════════════════════════
+const LANG_KEY = 'f26_lang';
+let LANG = 'en';
+try { LANG = localStorage.getItem(LANG_KEY) || (typeof LANG_DEFAULT !== 'undefined' ? LANG_DEFAULT : 'en'); } catch (e) {}
+function setLang(l) { try { localStorage.setItem(LANG_KEY, l); } catch (e) {} location.reload(); }
+const I18N_PT = {
+ // pages / tiles
+ 'Import Excel':'Importar Excel','Team Builder':'Construir equipas','Games':'Jogos','Players':'Jogadores','Payments':'Pagamentos','Current Form':'Forma atual','Player Ranking':'Classificação','Records':'Recordes','Winning Streaks':'Séries de vitórias','Duos':'Duplas','Win Rate':'% de vitórias','Goal Stats':'Estatísticas de golos','Player Stats':'Estatísticas do jogador','ELO Analysis':'Análise ELO','ELO History':'Histórico ELO','Year Comparison':'Comparação de anos','Team Combinations':'Combinações de equipas','Settings':'Definições','General':'Geral','Data':'Dados','Champion Rules':'Regras de campeão','Champion rules':'Regras de campeão','Seasons':'Épocas','Rule Test':'Teste de regras','Champion rule test':'Teste de regras de campeão','What-if Ranking':'Classificação "e se"','What-if ranking':'Classificação "e se"','More Stats':'Mais estatísticas','More Stats →':'Mais estatísticas →','Duo Insights':'Análise de duplas','Duo insights':'Análise de duplas','Duo explorer':'Explorar duplas','Duo history':'Histórico da dupla','Goal Minutes':'Minutos dos golos','Goals & Minutes':'Golos e minutos','MOTM History':'Histórico MOTM','Log Stats':'Registar estatísticas','Log stats':'Registar estatísticas','Add Minutes':'Adicionar minutos','Add minutes':'Adicionar minutos','Goals & Assists':'Golos e assistências','Goals List':'Lista de golos','Goals list':'Lista de golos','Best Goals':'Melhores golos','Best goals':'Melhores golos','Stats':'Estatísticas',
+ // common
+ 'Player':'Jogador','Players filmed':'Jogadores filmados','Players tracked':'Jogadores registados','Team A':'Equipa A','Team B':'Equipa B','Win %':'% vitórias','Win rate':'% vitórias','Win rate adj':'% vitórias ajustada','Total games':'Total de jogos','Unique players':'Jogadores diferentes','unique players':'jogadores diferentes','Active players':'Jogadores ativos','Today\'s players':'Jogadores de hoje','All players':'Todos os jogadores','All months':'Todos os meses','Months':'Meses','Latest':'Último','Earliest':'Primeiro','Earliest / Latest':'Primeiros / Últimos','Current':'Atual','Longest':'Mais longo','Search...':'Pesquisar...','Filter:':'Filtro:','Sort:':'Ordenar:','Sort by:':'Ordenar por:','View:':'Ver:','Month:':'Mês:','Up to month:':'Até ao mês:','From jornada':'Desde a jornada','Min. games:':'Mín. jogos:','Name A–Z':'Nome A–Z','Games ↓':'Jogos ↓','ELO ↑':'ELO ↑','ELO ↓':'ELO ↓','Did not play':'Não jogou','did not play':'não jogou','— did not play':'— não jogou','Not filmed':'Não filmado','🔒 Not filmed':'🔒 Não filmado','Filmed':'Filmado','🎥 Filmed':'🎥 Filmado','🎥 Logged':'🎥 Registado','No stats · Not filmed':'Sem estatísticas · Não filmado','Filmed games':'Jogos filmados','Games with stats':'Jogos com estatísticas','with stats':'com estatísticas','(filmed games only)':'(só jogos filmados)','Based on filmed games only — not all games have stats':'Só jogos filmados — nem todos os jogos têm estatísticas','Not enough games yet':'Ainda não há jogos suficientes','Open game ›':'Abrir jogo ›','Eligible only':'Só elegíveis','Only players who count for champion':'Só jogadores que contam para o título','Reset all':'Repor tudo','Clear all':'Limpar tudo','Undo last':'Desfazer último','in progress':'em curso','· selected':'· selecionada','B won':'B ganhou','· A won':'· A ganhou','· B won':'· B ganhou','winning':'a ganhar','losing':'a perder','drawing':'empatado','goal':'golo','goals':'golos','goal down':'golo abaixo','goals down':'golos abaixo','in a row':'seguidos','per game':'por jogo','players':'jogadores','predicted':'previsto','and':'e','over':'acima de','empty':'vazio','— any —':'— qualquer —','— select player —':'— escolher jogador —','Select a player to see their stats.':'Escolhe um jogador para veres as estatísticas.','No filmed games yet for this player.':'Ainda não há jogos filmados deste jogador.',
+ // ranking
+ 'Adj% (current)':'Adj% (atual)','📊 Adj% (current)':'📊 Adj% (atual)','Adj% (cum.)':'Adj% (acum.)','Streak':'Série','Streak now':'Série atual','Best W ↕':'Melhor V ↕','Worst L ↕':'Pior D ↕','Curr.':'Atual','Change vs previous game':'Variação face ao jogo anterior','Final position by Adj% among 👑 eligible players':'Posição final por Adj% entre os elegíveis 👑','Columns: Adj% · Streak · Timeline · BestW · WorstL':'Colunas: Adj% · Série · Linha temporal · Melhor V · Pior D',
+ // records & goals
+ 'Most goals':'Mais golos','Most assists':'Mais assistências','Fewest goals':'Menos golos','Fewest assists':'Menos assistências','Most goals in a game':'Mais golos num jogo','Most assists in a game':'Mais assistências num jogo','Most involvement in a game':'Mais participações num jogo','Most own goals in a game':'Mais autogolos num jogo','Single game':'Num jogo','🏅 Single-game records':'🏅 Recordes num jogo','Best performances':'Melhores exibições','Best MOTM performances':'Melhores exibições MOTM','Highest scoring':'Mais golos','Lowest scoring':'Menos golos','Biggest margin':'Maior diferença','Own goals':'Autogolos','OG':'AG','(OG)':'(AG)','Hat-trick':'Hat-trick','Goals recorded':'Golos registados','Assists recorded':'Assistências registadas','Total goals recorded':'Total de golos registados','Total assists recorded':'Total de assistências registadas','Goals/g':'Golos/j','Assists/g':'Assist./j','Recov./g':'Recup./j','Avg/game':'Média/jogo','Avg / game':'Média / jogo','Avg score':'Média de pontos','Total score':'Pontos totais','Top scorer count':'Vezes melhor marcador','Top assister count':'Vezes melhor assistente','Top recoverer count':'Vezes melhor a recuperar','Decisive goals':'Golos decisivos','🎯 Decisive goals':'🎯 Golos decisivos','Decisive':'Decisivo','Ahead':'Pôr à frente','Equaliser':'Empate','1st goal':'1.º golo','Opened the score.':'Abriu o marcador.','Score when they score':'Resultado quando marcam','📊 Score when they score':'📊 Resultado quando marcam','Score at the moment of each goal:':'Resultado no momento de cada golo:','Goal runs':'Sequências de golos','Goal drought':'Seca de golos','🧱 Goal drought':'🧱 Seca de golos','Longest drought':'Maior seca','Minutes per goal':'Minutos por golo','⏱️ Minutes per goal':'⏱️ Minutos por golo','Longest without scoring':'Mais tempo sem marcar','🥶 Longest without scoring':'🥶 Mais tempo sem marcar','Latest first goal':'1.º golo mais tardio','⏳ Latest first goal':'⏳ 1.º golo mais tardio','⏱ When goals happen':'⏱ Quando há golos','⏱ All goals':'⏱ Todos os golos','Who assists whom.':'Quem assiste quem.','Assist → goal':'Assistência → golo','Team scored':'Equipa marcou','Team conceded':'Equipa sofreu','Games without scoring (filmed)':'Jogos sem marcar (filmados)','🥶 Games without scoring (filmed)':'🥶 Jogos sem marcar (filmados)','Scoring in consecutive filmed games':'A marcar em jogos filmados seguidos','⚽ Scoring in consecutive filmed games':'⚽ A marcar em jogos filmados seguidos','Goal involvement (G+A) consecutive filmed':'Participação em golos (G+A) em jogos seguidos','🎯 Goal involvement (G+A) consecutive filmed':'🎯 Participação em golos (G+A) em jogos seguidos','🔥 Goal Involvement':'🔥 Participação em golos','🔥 Most goal involvement (G+A)':'🔥 Mais participações (G+A)','⚽ Most goals (total)':'⚽ Mais golos (total)','🎯 Most assists (total)':'🎯 Mais assistências (total)','📈 Avg goals / filmed game':'📈 Média de golos / jogo filmado','📈 Avg assists / filmed game':'📈 Média de assistências / jogo filmado','📈 Avg goal involvement / filmed game':'📈 Média de participações / jogo filmado','⚽ Goals':'⚽ Golos','🎯 Assists':'🎯 Assistências','🛡️ Ball Recovery':'🛡️ Recuperações','🎮 Game Records':'🎮 Recordes de jogos','🏆 Games by goal difference':'🏆 Jogos por diferença de golos','Biggest wins & losses (filmed)':'Maiores vitórias e derrotas (filmados)','Records & team (filmed)':'Recordes e equipa (filmados)','Earliest goals of the season (game clock).':'Golos mais cedo da época (relógio do jogo).','Latest goals of the season (game clock).':'Golos mais tarde da época (relógio do jogo).','Games where the first goal took longest to arrive (game clock).':'Jogos em que o 1.º golo mais demorou (relógio do jogo).','Wins after being behind — tap to open the game.':'Vitórias depois de estar a perder — toca para abrir o jogo.','Minutes since each player\'s last goal (games with minutes).':'Minutos desde o último golo de cada jogador (jogos com minutos).','No minutes':'Sem minutos','✓ Minutes':'✓ Minutos','Minutes by player →':'Minutos por jogador →','Pick a game to count goals & assists':'Escolhe um jogo para contar golos e assistências','Filmed games — write the minute of each goal (totals don\'t change)':'Jogos filmados — escreve o minuto de cada golo (os totais não mudam)','🕐 Earliest / Latest':'🕐 Primeiros / Últimos','⚡ Speed':'⚡ Velocidade','Por jogo':'Por jogo','Por mês':'Por mês','Lista':'Lista',
+ // streaks / form
+ 'Best streaks':'Melhores séries','Worst streaks':'Piores séries','Best winning streak':'Melhor série de vitórias','Worst losing streak':'Pior série de derrotas','Current winning streaks':'Séries de vitórias atuais','Current losing streaks':'Séries de derrotas atuais','🔥 Current winning streaks':'🔥 Séries de vitórias atuais','❄️ Current losing streaks':'❄️ Séries de derrotas atuais','Hot streak':'Em alta','Cold streak':'Em baixa','Streaks · best (now)':'Séries · melhor (atual)','Streaks & Attendance':'Séries e presenças','🔥 Streaks & Attendance':'🔥 Séries e presenças','Consecutive games attended':'Jogos seguidos presente','📅 Consecutive games attended':'📅 Jogos seguidos presente',
+ // duos
+ 'Best with':'Melhor com','Worst with':'Pior com','Easiest vs':'Mais fácil contra','Hardest vs':'Mais difícil contra','🔥 Best duos':'🔥 Melhores duplas','🥶 Worst duos':'🥶 Piores duplas','⚔️ Biggest rivalries':'⚔️ Maiores rivalidades','🤝 Partnerships':'🤝 Parcerias','👯 Inseparable':'👯 Inseparáveis','🚫 Never together':'🚫 Nunca juntos','😈 Nemesis':'😈 Carrasco','🍀 Lucky charm':'🍀 Talismã','Most games on the same team':'Mais jogos na mesma equipa','Most games against each other':'Mais jogos um contra o outro','Against each other':'Um contra o outro','Min. games together/against':'Mín. jogos juntos/contra','% same team':'% mesma equipa','Every unique team that played together — their record and frequency':'Cada equipa que jogou junta — registo e frequência','👤 Teams with guests':'👤 Equipas com convidados','🔀 Full squads':'🔀 Equipas completas','👤 Full player comparison':'👤 Comparação completa',
+ // ELO
+ 'Current ELO':'ELO atual','Initial ELO':'ELO inicial','Init.':'Inic.','ELO before':'ELO antes','ELO after':'ELO depois','Highest ELO':'ELO mais alto','Most even':'Mais equilibrados','Most uneven':'Mais desequilibrados','Biggest clashes':'Maiores confrontos','⚔️ Biggest clashes':'⚔️ Maiores confrontos','Biggest movers':'Maiores variações','📈 Biggest movers':'📈 Maiores variações','Teams by ELO':'Equipas por ELO','👥 Teams by ELO':'👥 Equipas por ELO','⬆ Highest':'⬆ Mais alto','⬇ Lowest':'⬇ Mais baixo','⬆ Up':'⬆ Subidas','⬇ Down':'⬇ Descidas','Net change':'Variação','How a player\'s ELO moved, game by game':'Como o ELO de um jogador mudou, jogo a jogo','Chart and game-by-game ELO of each player ›':'Gráfico e ELO jogo a jogo de cada jogador ›','Avg ELO:':'ELO médio:','Above average if ELO above':'Acima da média se ELO acima de','Star if ELO above':'Estrela se ELO acima de','ELO balance tolerance':'Tolerância de equilíbrio ELO','⚖️ ELO K-factor':'⚖️ Fator K do ELO',
+ // MOTM
+ 'Man of the Match':'Homem do jogo','🏅 Man of the Match':'🏅 Homem do jogo','MOTM awards':'Prémios MOTM','MOTM score':'Pontos MOTM','🏅 MOTM formula':'🏅 Fórmula MOTM','Pick a player, see their Man of the Match points game by game':'Escolhe um jogador e vê os pontos de Homem do Jogo, jogo a jogo','Tap a MOTM score to see how it was calculated · tap a name to open their stats':'Toca nos pontos MOTM para ver o cálculo · toca num nome para abrir as estatísticas','Avg score':'Média de pontos','Best game':'Melhor jogo',
+ // season / overview
+ '📅 Season':'📅 Época','📅 Season Overview':'📅 Resumo da época','📊 Season overview':'📊 Resumo da época','📊 Overview':'📊 Resumo','📜 Previous seasons':'📜 Épocas anteriores','📅 Games per month':'📅 Jogos por mês','Avg games/month':'Média de jogos/mês','Avg players/game':'Média de jogadores/jogo','Avg win rate':'% média de vitórias','Months active':'Meses ativos','sessions per month':'sessões por mês','all sessions':'todas as sessões','Same sess.':'Mesma sessão','Win Rate per Month':'% de vitórias por mês','📅 Monthly only':'📅 Só mensal','📈 Cumulative':'📈 Acumulado','Live ongoing stats — updated after every game':'Estatísticas em direto — atualizadas a cada jogo','📋 Full stats table':'📋 Tabela completa','🗓️ Month':'🗓️ Mês','🏆 Year':'🏆 Ano','⭐ Candidates':'⭐ Candidatos','🎯 Finalists':'🎯 Finalistas','❤️ My favourites':'❤️ Os meus favoritos',
+ // builder / payments
+ 'Auto-balance (ELO)':'Equilibrar (ELO)','Random split':'Divisão aleatória','Clear teams':'Limpar equipas','Assign players to see balance':'Escolhe jogadores para ver o equilíbrio','All players assigned.':'Todos os jogadores escolhidos.','No players assigned':'Sem jogadores escolhidos','💾 Save game':'💾 Guardar jogo','🗑 Delete game':'🗑 Apagar jogo','Edit stats':'Editar estatísticas','Who Pays Next':'Quem paga a seguir','💳 Who should pay?':'💳 Quem deve pagar?','Never paid':'Nunca pagou','Everyone who paid, most recent first':'Todos os que pagaram, os mais recentes primeiro','+ Add payment':'+ Adicionar pagamento','+ Add player':'+ Adicionar jogador','Add players to the builder to see pay suggestions.':'Adiciona jogadores às equipas para veres sugestões de pagamento.','Tap a name for their card, or edit/delete on the right':'Toca num nome para ver a ficha, ou edita/apaga à direita',
+ // log stats
+ 'Start / pause':'Iniciar / pausar','Tap to set the time':'Toca para acertar o tempo','Reset everything (clock + stats)':'Repor tudo (relógio + estatísticas)','Game start in the video':'Início do jogo no vídeo','Game ended — save the clock as the final time':'Fim do jogo — guarda o relógio como tempo final','Lock / unlock':'Bloquear / desbloquear','Open the game video at the clock time':'Abrir o vídeo do jogo no tempo do relógio','Cancel':'Cancelar','Confirm':'Confirmar','no stats yet':'ainda sem estatísticas','🔓 editing':'🔓 a editar','🔒 view only':'🔒 só ver','🔒 not filmed':'🔒 não filmado','📝 draft':'📝 rascunho','📝 Draft':'📝 Rascunho','🎬 YouTube link ✓':'🎬 Link do YouTube ✓','No candidates yet. Mark goals with ☆ in Log stats → ⏱ Add minutes.':'Ainda sem candidatos. Marca golos com ☆ em Registar estatísticas → ⏱ Adicionar minutos.',
+ // settings
+ '⚖️ ELO K-factor':'⚖️ Fator K do ELO','📋 Stats to collect':'📋 Estatísticas a registar','⬇ Export backup':'⬇ Exportar backup','⬆ Import backup':'⬆ Importar backup','📂 Import Excel':'📂 Importar Excel','📤 Export group data (data_grupo.json)':'📤 Exportar dados do grupo (data_grupo.json)','📤 Export brother data (data.json)':'📤 Exportar dados do irmão (data.json)','Export group + brother':'Exportar grupo + irmão','🗑 Reset app data':'🗑 Apagar dados da app','⭐ Rule for new seasons':'⭐ Regra para épocas novas','🏆 Champion rule':'🏆 Regra de campeão','👑 Minimum games':'👑 Mínimo de jogos','👑 Minimum %':'👑 Mínimo %','👤 Games with "Outro" don\'t count':'👤 Jogos com "Outro" não contam','🚫 Absence worth':'🚫 Valor da falta','➖ Penalty per absence':'➖ Penalização por falta','📏 Absences counted vs':'📏 Faltas contadas face a','% of all games':'% de todos os jogos','% of top attendee':'% do mais assíduo','Top attendee':'Mais assíduo','All season games':'Todos os jogos da época','Adj% (current)':'Adj% (atual)','Adj% − absence penalty':'Adj% − penalização por falta','➖ Adj% − absence penalty':'➖ Adj% − penalização por falta','Points (absence counts)':'Pontos (a falta conta)','🚫 Points (absence counts)':'🚫 Pontos (a falta conta)','Each season has its own champion rule. Changing one season never affects the others.':'Cada época tem a sua regra de campeão. Mudar uma época nunca afeta as outras.','How each rule works. Values (minimum %, absence worth, Outro) are set per season in 📅 Seasons, so past champions never change.':'Como funciona cada regra. Os valores (mínimo %, valor da falta, Outro) definem-se em cada época em 📅 Épocas, por isso os campeões passados nunca mudam.','(= this test)':'(= este teste)','to add wins or losses':'para juntar vitórias ou derrotas','Upload your Excel file to load the latest data':'Carrega o ficheiro Excel com os dados mais recentes','Click to choose or drag & drop':'Clica para escolher ou arrasta para aqui',
+ 'Season Overview':'Resumo da época','Ball Recovery':'Recuperações','Game Records':'Recordes de jogos','Goal Involvement':'Participação em golos','Streaks & Attendance':'Séries e presenças','Form':'Forma','FORM':'FORMA','Partners & opponents':'Parceiros e adversários','All':'Todos','W':'V','L':'D','W–L':'V–D','W - L':'V - D','W – L':'V – D','Wins':'Vitórias','Last 10':'Últimos 10','middle of the table':'meio da tabela','Overview':'Resumo','Production':'Produção','awards':'prémios','attendance':'presença','Attendance':'Presença',
+ 'Broke a tie (0-0 included) and the other team never scored again. If the game ended by more than 1 goal, only counts when scored in the last 10 minutes.':'Desfez um empate (0-0 incluído) e o adversário não voltou a marcar. Se o jogo acabou com mais de 1 golo de diferença, só conta se foi marcado nos últimos 10 minutos.',
+ 'Put the team in front from a draw, in the last 10 minutes.':'Pôs a equipa à frente a partir de um empate, nos últimos 10 minutos.','Made it level from one goal down, in the last 10 minutes.':'Empatou o jogo quando perdia por 1, nos últimos 10 minutos.',
+ 'Longest time each player went without scoring, counting only the minutes he was on the pitch (games with minutes), across games.':'Mais tempo que cada jogador esteve sem marcar, contando só os minutos em campo (jogos com minutos), de jogo para jogo.',
+ '2025 vs 2026 — upload the file to load historical data':'2025 vs 2026 — carrega o ficheiro para ver dados históricos','Add at least 2 players to see duo history.':'Adiciona pelo menos 2 jogadores para ver o histórico da dupla.','Select at least 2 players to see duo stats.':'Escolhe pelo menos 2 jogadores para ver as estatísticas da dupla.',
+ 'Adj% = (wins + 10) ÷ (games + 20). Only players with the minimum games count for champion.':'Adj% = (vitórias + 10) ÷ (jogos + 20). Só os jogadores com o mínimo de jogos contam para campeão.',
+ 'Adj% minus a fixed value for each game missed (e.g. 0.2). Absences count vs the top attendee (he gets 0) or vs all season games — same order, different numbers. Set in each season.':'Adj% menos um valor fixo por cada jogo falhado (ex. 0,2). As faltas contam face ao jogador com mais presenças (ele fica com 0) ou face a todos os jogos da época — mesma ordem, números diferentes. Define-se em cada época.',
+ 'Points: win = 1, loss = 0, absence = a value set in each season (e.g. 0.35). Minimum games still applies to appear in the table.':'Pontos: vitória = 1, derrota = 0, falta = valor definido em cada época (ex. 0,35). O mínimo de jogos continua a aplicar-se para aparecer na tabela.',
+ 'Goals of the season by 15-minute blocks of the game.':'Golos da época por blocos de 15 minutos do jogo.',
+ 'Longest spell a team went without scoring — from kick-off, between its goals, or until the end (final whistle if added in ⏱ Add minutes, otherwise the last goal).':'Maior período de uma equipa sem marcar — desde o início, entre golos, ou até ao fim (apito final se registado em ⏱ Adicionar minutos, senão o último golo).',
+ 'Shortest time between 2 goals of the same player.':'Menor tempo entre 2 golos do mesmo jogador.','Shortest time to score 3 goals in the same game.':'Menor tempo para marcar 3 golos no mesmo jogo.',
+ 'Toggle to show only players with ≥20% of total games':'Ativa para mostrar só jogadores com ≥20% do total de jogos','Use the 30%+ toggle above to hide small sample sizes':'Usa o filtro 30%+ acima para esconder amostras pequenas',
+ '▶ opens the video 10 s before the goal':'▶ abre o vídeo 10 s antes do golo','▶ opens the video 10 s before the goal · goals without minute open the game':'▶ abre o vídeo 10 s antes do golo · golos sem minuto abrem o jogo',
+ '☆ best goal · ▶ video 10 s before · grey = no minute yet (opens the game)':'☆ melhor golo · ▶ vídeo 10 s antes · cinzento = ainda sem minuto (abre o jogo)',
+ '🎥 = filmed · ⭐ = Man of the Match · tap a row to open that game':'🎥 = filmado · ⭐ = Homem do Jogo · toca numa linha para abrir o jogo',
+ 'Average ELO of the 10 players':'ELO médio dos 10 jogadores','No score':'Sem resultado','Score':'Resultado','Tap':'Toca','Total':'Total','winning':'a ganhar','losing':'a perder',
+ 'The Δ for each game is the player\'s own recorded ELO adjustment for that game (Excel "Ajuste ELO" column) — never estimated. "ELO before/after" are Initial ELO plus the running total of those recorded deltas, so if you edit Initial ELO in the Players tab, the whole trajectory shifts together and stays consistent.':'O Δ de cada jogo é o ajuste de ELO registado do jogador nesse jogo (coluna "Ajuste ELO" do Excel) — nunca estimado. "ELO antes/depois" é o ELO inicial mais o total acumulado desses deltas; se editares o ELO inicial no separador Jogadores, toda a trajetória muda junta e mantém-se coerente.',
+ '3 or more goals in a row by the same team.':'3 ou mais golos seguidos da mesma equipa.',
+ '▶ video 10 s before · grey = no minute yet (opens the game)':'▶ vídeo 10 s antes · cinzento = ainda sem minuto (abre o jogo)',
+ 'Updated':'Atualizado',
+ // misc
+ 'and':'e','vs':'vs','ID':'ID','FUTEBOL':'FUTEBOL'
+};
+// word / phrase glossary for everything else (longest first)
+const I18N_WORDS = [
+ ['goal involvement','participação em golos'],['own goals','autogolos'],['own goal','autogolo'],['filmed games','jogos filmados'],['filmed game','jogo filmado'],['games with minutes','jogos com minutos'],['winning streak','série de vitórias'],['losing streak','série de derrotas'],['without scoring','sem marcar'],['without a goal','sem golos'],['still going','ainda a decorrer'],['eligible players','jogadores elegíveis'],['in the last 10 minutes','nos últimos 10 minutos'],['last 10 minutes','últimos 10 minutos'],
+ ['goals','golos'],['goal','golo'],['assists','assistências'],['assist','assistência'],['games','jogos'],['game','jogo'],['wins','vitórias'],['win','vitória'],['losses','derrotas'],['loss','derrota'],['players','jogadores'],['player','jogador'],['minutes','minutos'],['recoveries','recuperações'],['filmed','filmados'],['eligible','elegíveis'],['together','juntos'],['against','contra'],['season','época'],['month','mês'],['months','meses'],['week','semana'],['today','hoje'],['every','a cada'],['without','sem'],['with','com'],['since','desde'],['until','até'],['total','total'],['average','média'],['best','melhor'],['worst','pior'],['first','primeiro'],['last','último'],['now','agora'],['team','equipa'],['teams','equipas'],['won','ganhou'],['lost','perdeu'],['played','jogou'],['scored','marcou'],['times','vezes'],['points','pontos'],['and','e'],['of','de'],['per','por'],['in','em'],
+ ['underrated','subvalorizado'],['overrated','sobrevalorizado'],['predicted','previsto'],['missed','faltou'],['awards','prémios'],['award','prémio'],['attendance','presença'],['streak','série'],['position among','posição entre'],['Bar','Barra'],['opponents','adversários'],['partners','parceiros'],['production','produção'],['recorded','registados'],['January','janeiro'],['February','fevereiro'],['March','março'],['April','abril'],['June','junho'],['July','julho'],['August','agosto'],['September','setembro'],['October','outubro'],['November','novembro'],['December','dezembro']
+];
+const I18N_RX = [
+ [/^(\d+) goals? with minutes · average (.+) · same as the group average$/, (m, n, a) => n + ' golos com minutos · média ' + a + ' · igual à média do grupo'],
+ [/^Goals of the season \((\d+)\)$/, (m, n) => 'Golos da época (' + n + ')'],
+ [/^(\d+) games? in a row$/, (m, n) => n + (n === '1' ? ' jogo seguido' : ' jogos seguidos')],
+ [/^(.+) — did not play$/, (m, d) => d + ' — não jogou'],
+ [/^(J\d+ · .+) · from (.+)$/, (m, a, b) => a + ' · desde ' + b],
+ [/^(.+) → still running · (\d+) games?$/, (m, a, n) => a + ' → ainda a decorrer · ' + n + (n === '1' ? ' jogo' : ' jogos')],
+ [/^(.+) \(until the end\)$/, (m, a) => a + ' (até ao fim)'],
+ [/^1 goal every (.+)$/, (m, a) => '1 golo a cada ' + a],
+ [/^1st goal at (.+)$/, (m, a) => '1º golo aos ' + a],
+ [/^(\d+) goals? with minutes · average (.+) · (\d+) min (earlier|later) than average$/, (m, n, a, k, w) => n + ' golos com minutos · média ' + a + ' · ' + k + ' min ' + (w === 'earlier' ? 'mais cedo' : 'mais tarde') + ' que a média'],
+ [/^Based on (\d+) of (\d+) games$/, (m, a, b) => 'Com base em ' + a + ' de ' + b + ' jogos'],
+ [/^Game by game \((\d+) played · (\d+) total\)$/, (m, a, b) => 'Jogo a jogo (' + a + ' jogados · ' + b + ' no total)'],
+ [/^Most goals between (.+) and (.+)$/, (m, a, b) => 'Mais golos entre ' + a + ' e ' + b],
+ [/^Regular players \(≥(\d+) games\) who never played on the same team$/, (m, n) => 'Jogadores regulares (≥' + n + ' jogos) que nunca jogaram na mesma equipa'],
+ [/^Teammates win more with him than without · players with ≥(\d+) games$/, (m, n) => 'Os colegas ganham mais com ele do que sem ele · jogadores com ≥' + n + ' jogos'],
+ [/^Who beats a specific opponent the most · ≥(\d+) games$/, (m, n) => 'Quem mais vence um adversário específico · ≥' + n + ' jogos'],
+ [/^middle of the table \((.+)\)$/, (m, a) => 'meio da tabela (' + a + ')'],
+ [/^needs (\d+) more$/, (m, n) => 'faltam ' + n],
+ [/^(\d+)% of the season's goals have a minute\. Add more in ⏱ Add minutes — the more games, the more reliable this page is\.$/, (m, n) => n + '% dos golos da época têm minuto. Adiciona mais em ⏱ Adicionar minutos — quantos mais jogos, mais fiável é esta página.'],
+ [/^Saved rule for (\d+):$/, (m, y) => 'Regra guardada para ' + y + ':'],
+ [/^(\d+)% winning$/, (m, n) => n + '% a ganhar'],
+ [/^([WL])(\d+)$/, (m, a, n) => (a === 'W' ? 'V' : 'D') + n],
+ [/^(\d+)W streak$/, (m, n) => 'série de ' + n + 'V'],
+ [/^(\d+)L streak$/, (m, n) => 'série de ' + n + 'D'],
+ [/^Minutes needed for each one, in the (\d+) games with minutes \(players with 3\+ of those games\)\. Lower is better\.$/, (m, n) => 'Minutos precisos para cada um, nos ' + n + ' jogos com minutos (jogadores com 3+ desses jogos). Quanto menos, melhor.'],
+ [/^(\d+) players · (\d+) filmed$/, (m, a, b) => a + ' jogadores · ' + b + ' filmados'],
+ [/^(\d+) total goals$/, (m, a) => a + ' golos no total']
+];
+const I18N_MON = {Jan:'jan',Feb:'fev',Mar:'mar',Apr:'abr',May:'mai',Jun:'jun',Jul:'jul',Aug:'ago',Sep:'set',Oct:'out',Nov:'nov',Dec:'dez'};
+const _i18nRe = I18N_WORDS.map(([en, pt]) => [new RegExp('(^|[^A-Za-zÀ-ÿ])(' + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?=$|[^A-Za-zÀ-ÿ])', 'gi'), pt]);
+const _i18nNames = new Set();
+function i18nText(t) {
+  if (LANG !== 'pt' || !t || !/[A-Za-z]/.test(t)) return t;
+  const m = t.match(/^(\s*[^A-Za-zÀ-ÿ"(]*?)([A-Za-zÀ-ÿ"(][\s\S]*?)(\s*[.:…]?\s*)$/);
+  if (m && I18N_PT[m[2]] !== undefined) return m[1] + I18N_PT[m[2]] + m[3];
+  if (I18N_PT[t.trim()] !== undefined) return t.replace(t.trim(), I18N_PT[t.trim()]);
+  { const mm = t.match(/^(\s*[^A-Za-zÀ-ÿ0-9]*)([\s\S]*?)(\s*)$/), tt = mm ? mm[2] : t.trim();
+    for (const [re, fn] of I18N_RX) { if (re.test(tt)) return mm[1] + tt.replace(re, fn) + mm[3]; } }
+  let out = t.replace(/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (a, d, mo) => d + ' ' + I18N_MON[mo]);
+  // keep player names untouched
+  if (_i18nNames.has(t.trim())) return out;
+  _i18nRe.forEach(([re, pt]) => { out = out.replace(re, (a, pre, w) => pre + (w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase() ? pt[0].toUpperCase() + pt.slice(1) : pt)); });
+  return out;
+}
+function i18nNode(root) {
+  if (LANG !== 'pt' || !root) return;
+  if (root.nodeType === 3) { const p = root.parentNode; if (p && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) && !(p.isContentEditable)) { const v = root.nodeValue, n = i18nText(v); if (n !== v) root.nodeValue = n; } return; }
+  if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName)) return;
+  ['placeholder','title','aria-label'].forEach(a => { const v = root.getAttribute && root.getAttribute(a); if (v) { const n = i18nText(v); if (n !== v) root.setAttribute(a, n); } });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n; while ((n = w.nextNode())) {
+    if (n.nodeType === 1) { if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) continue; ['placeholder','title','aria-label'].forEach(a => { const v = n.getAttribute(a); if (v) { const t = i18nText(v); if (t !== v) n.setAttribute(a, t); } }); continue; }
+    const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) continue;
+    const v = n.nodeValue, t = i18nText(v); if (t !== v) n.nodeValue = t;
+  }
+}
+function i18nStart() {
+  if (LANG !== 'pt') return;
+  try { (typeof ALL_PLAYERS !== 'undefined' ? ALL_PLAYERS : []).forEach(p => _i18nNames.add(p.name)); } catch (e) {}
+  document.documentElement.lang = 'pt';
+  i18nNode(document.body);
+  new MutationObserver(ms => { ms.forEach(m => {
+    if (m.type === 'characterData') i18nNode(m.target);
+    else if (m.type === 'attributes') i18nNode(m.target);
+    else m.addedNodes.forEach(n => i18nNode(n));
+  }); }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder','title'] });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(i18nStart, 0)); else setTimeout(i18nStart, 0);
+
 </script>
 </body>
 </html>
