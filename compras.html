@@ -124,6 +124,9 @@ h1,h2,p{margin:0}
 .zone.closed .chev{transform:none}
 .zone.closed .zb{display:none}
 .zone.done .zh .nm{color:var(--mu);text-decoration:line-through}
+.leaving{animation:leave .28s ease forwards}
+@keyframes leave{to{opacity:0;transform:translateY(14px)}}
+.cart .zh .nm{color:var(--mu)}
 
 /* refeições */
 .wknav{display:flex;align-items:center;justify-content:space-between;padding:10px;border-bottom:.5px solid var(--ln)}
@@ -368,11 +371,15 @@ function vListas(){
 function vShop(){
   const L=lista(shopId),items=sortItems(L.itens),done=items.filter(i=>i.feito).length;
   const row=i=>`<div class="r${i.feito?' got':''}"><button class="cirb" data-act="shopToggle" data-pid="${i.pid}"><span class="cir${i.feito?' on':''}"></span><span class="n"><span class="nm">${esc(i.p.nome)}</span></span></button><span class="stp"><button data-act="shopQty" data-pid="${i.pid}" data-d="-1" aria-label="Menos ${esc(i.p.nome)}">−</button><button class="sqb" data-act="shopQtySet" data-pid="${i.pid}" aria-label="Alterar quantidade">${fq(i.qtd)} ${esc(i.p.unidade)}</button><button data-act="shopQty" data-pid="${i.pid}" data-d="1" aria-label="Mais ${esc(i.p.nome)}">+</button></span></div>`;
-  const zones=groupZ(items).map(g=>{const t=g.items.length,f=g.items.filter(i=>i.feito).length,all=f===t,key=shopId+'|'+g.z.id,open=OPEN[key]!==undefined?OPEN[key]:!all;
-    return `<div class="g zone${open?'':' closed'}${all?' done':''}"><button class="r zh" data-act="zt" data-k="${key}" data-o="${open?1:0}" aria-expanded="${open}">${zIcon(g.z)}<span class="n"><span class="nm">${esc(g.z.nome)}</span></span><span class="v">${f}/${t}${all?' ✓':''}</span><span class="chv chev">›</span></button><div class="zb">${g.items.map(row).join('')}</div></div>`}).join('');
+  const todo=items.filter(i=>!i.feito),got=items.filter(i=>i.feito);
+  const zones=groupZ(todo).map(g=>{const key=shopId+'|'+g.z.id,open=OPEN[key]!==undefined?OPEN[key]:true;
+    return `<div class="g zone${open?'':' closed'}"><button class="r zh" data-act="zt" data-k="${key}" data-o="${open?1:0}" aria-expanded="${open}">${zIcon(g.z)}<span class="n"><span class="nm">${esc(g.z.nome)}</span></span><span class="v">${g.items.length}</span><span class="chv chev">›</span></button><div class="zb">${g.items.map(row).join('')}</div></div>`}).join('');
+  const ck=shopId+'|_cart',copen=!!OPEN[ck];
+  const cart=got.length?`<div class="g zone cart${copen?'':' closed'}" style="margin-top:18px"><button class="r zh" data-act="zt" data-k="${ck}" data-o="${copen?1:0}" aria-expanded="${copen}"><span class="ri" style="--c:var(--ac)">✓</span><span class="n"><span class="nm">No carrinho</span><small>Toca num produto para o desmarcar</small></span><span class="v">${got.length}</span><span class="chv chev">›</span></button><div class="zb">${got.map(row).join('')}</div></div>`:'';
   return `${head(esc(L.nome),items.length?(done<items.length?`Faltam ${items.length-done} de ${items.length}`:'Tudo no carrinho'):'Lista vazia',['listas','Listas'])}
   <div class="pbar"><i style="width:${items.length?done/items.length*100:0}%"></i></div>
   ${zones}
+  ${cart}
   ${items.length&&done===items.length?`<button class="btn pri wide" data-act="concluir">Concluir compras</button>`:''}
   <div class="gh"><span>Esqueceste-te de algo?</span></div>
   <div class="g">${pickerHTML('shopAdd','Adicionar à lista')}</div>
@@ -581,11 +588,15 @@ const ACT={
     ls.forEach(l=>{S.listas=S.listas.filter(x=>x!==l);tomb(l.id)});selJ=null;commit();toast(`${ls.length} listas juntas numa só`)},
   repetir:d=>{const L=lista(d.id);if(!L)return;addItems(aFazer(),L.itens.map(i=>({pid:i.pid,qtd:i.qtd})));commit();window.scrollTo(0,0);toast('Produtos adicionados à lista a fazer')},
   apagarLista:d=>{if(!confirm('Apagar esta lista?'))return;S.listas=S.listas.filter(l=>l.id!==d.id);tomb(d.id);commit()},
-  shopToggle:d=>{const x=shopItem(d.pid);if(!x)return;x.it.feito=!x.it.feito;x.L.upd=now();
-    const z=zOf(x.p).id,key=shopId+'|'+z;
-    if(x.L.itens.filter(i=>{const p=prod(i.pid);return p&&zOf(p).id===z}).every(i=>i.feito))delete OPEN[key];
-    if(navigator.vibrate)navigator.vibrate(8);commit();
-    if(x.L.itens.filter(i=>prod(i.pid)).every(i=>i.feito))toast('Tudo no carrinho')},
+  shopToggle:(d,b)=>{const x=shopItem(d.pid);if(!x)return;
+    const apply=()=>{x.it.feito=!x.it.feito;x.L.upd=now();commit();
+      if(x.it.feito&&x.L.itens.filter(i=>prod(i.pid)).every(i=>i.feito))toast('Tudo no carrinho')};
+    if(navigator.vibrate)navigator.vibrate(8);
+    const row=b&&b.closest('.r');
+    if(!x.it.feito&&row&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){
+      row.classList.add('got');const c=row.querySelector('.cir');if(c)c.classList.add('on');
+      setTimeout(()=>{row.classList.add('leaving');setTimeout(apply,260)},180);
+    }else apply()},
   shopQty:d=>{const x=shopItem(d.pid);if(!x)return;const nq=r2(x.it.qtd+(+d.d)*stepOf(x.p.unidade));
     if(nq<=0){if(!removeShopItem(x))return}else{x.it.qtd=nq;x.L.upd=now()}commit()},
   shopQtySet:d=>{const x=shopItem(d.pid);if(!x)return;const v=prompt(`Quantidade de ${x.p.nome} (${x.p.unidade})`,fq(x.it.qtd));if(v==null)return;
@@ -593,8 +604,19 @@ const ACT={
     if(!(n>0)){if(removeShopItem(x))commit();return}x.it.qtd=r2(n);x.L.upd=now();commit()},
   zt:d=>{OPEN[d.k]=d.o!=='1';render()},
   concluir:()=>{const L=lista(shopId),f=L.itens.filter(i=>prod(i.pid)&&!i.feito).length;
-    if(f&&!confirm(`Ainda ${f===1?'falta 1 produto':`faltam ${f} produtos`}. Concluir mesmo assim?`))return;
-    L.estado='concluida';L.upd=now();save();go('listas');toast('Compras concluídas')},
+    if(!f){L.estado='concluida';L.upd=now();save();go('listas');toast('Compras concluídas');return}
+    openSheet(()=>`<h2>Faltam ${plural(f,'produto','produtos')}</h2><p class="sub">O que queres fazer com o que não compraste?</p>
+      <div class="g ic"><button class="r" data-act="concluirNova"><span class="ri" style="--c:#F0533A">🛒</span><span class="n"><span>Criar lista nova com o que falta</span><small>${plural(f,'produto fica','produtos ficam')} numa lista para comprar</small></span><span class="chv">›</span></button>
+      <button class="r" data-act="concluirAFazer"><span class="ri" style="--c:#2F6FE0">🧾</span><span class="n"><span>Voltar à lista a fazer</span><small>Para juntares com outros produtos mais tarde</small></span><span class="chv">›</span></button>
+      <button class="r" data-act="concluirSem"><span class="ri" style="--c:#8E8E93">✓</span><span class="n"><span>Concluir sem guardar</span><small>O que falta fica esquecido</small></span><span class="chv">›</span></button></div>`)},
+  concluirNova:()=>{const L=lista(shopId);if(!L)return;const miss=L.itens.filter(i=>prod(i.pid)&&!i.feito);
+    L.itens=L.itens.filter(i=>i.feito);L.estado='concluida';L.upd=now();
+    const hoje=dm(new Date());S.listas.push({id:uid(),nome:`O que faltou ${hoje}`,estado:'pendente',itens:miss.map(i=>({pid:i.pid,qtd:i.qtd,feito:false})),criada:now(),upd:now()});
+    closeSheet();save();go('listas');toast(`Lista nova com ${plural(miss.length,'produto','produtos')}`)},
+  concluirAFazer:()=>{const L=lista(shopId);if(!L)return;const miss=L.itens.filter(i=>prod(i.pid)&&!i.feito);
+    L.itens=L.itens.filter(i=>i.feito);L.estado='concluida';L.upd=now();addItems(aFazer(),miss.map(i=>({pid:i.pid,qtd:i.qtd})));
+    closeSheet();save();go('listas');toast(`${plural(miss.length,'produto voltou','produtos voltaram')} à lista a fazer`)},
+  concluirSem:()=>{const L=lista(shopId);if(!L)return;L.estado='concluida';L.upd=now();closeSheet();save();go('listas');toast('Compras concluídas')},
   wk:d=>{wk=Math.max(-1,Math.min(3,wk+(+d.d)));render()},
   sendWeek:()=>{const ws=weekStart(wk),agg={};
     for(let i=0;i<7;i++){const k=ymd(addDays(ws,i))+'|'+SLOT,r=S.refeicoes[k],p=r&&prato(r.pratoId);if(!p)continue;
